@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DueDone hourglass icon candidate: clean hourglass, whiter field, a few gold star accents. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="glass-interior">
+      <path d="M168 148 H344 C344 199 309 224 272 256 C309 288 344 313 344 364 H168 C168 313 203 288 240 256 C203 224 168 199 168 148 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Clean warm-white field. -->
+  <rect x="0" y="0" width="512" height="512" fill="#FFFFFF"/>
+
+  <!-- Sand is clipped to the glass interior and settles along the inner walls. -->
+  <g clip-path="url(#glass-interior)" fill="#E7A43B">
+    <!-- Lower free surface: a shallow natural cone under the waist. -->
+    <path d="M120 329 C180 329 230 319 258 302 C286 319 336 329 396 329 L396 390 L120 390 Z"/>
+    <!-- Upper chamber: only a thin residual bed near the neck. -->
+    <path d="M233 230 H283 C278 238 268 244 258 248 C248 244 238 238 233 230 Z"/>
+  </g>
+
+  <!-- Three last grains through the waist. -->
+  <g fill="#E7A43B">
+    <circle cx="258" cy="263" r="5"/>
+    <circle cx="254" cy="278" r="3.5"/>
+    <circle cx="260" cy="291" r="2.8"/>
+  </g>
+
+  <!-- One quiet dark-pine outline around the glass. -->
+  <path d="M168 148 H344 C344 199 309 224 272 256 C309 288 344 313 344 364 H168 C168 313 203 288 240 256 C203 224 168 199 168 148 Z"
+        fill="none" stroke="#15423A" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Small gold star accents, kept to the upper corners. -->
+  <g fill="#D4A03B">
+    <path d="M409 150 l4 11.5 11.5 4 -11.5 4 -4 11.5 -4 -11.5 -11.5 -4 11.5 -4 z"/>
+    <path d="M99 180 l2.5 6.8 6.8 2.5 -6.8 2.5 -2.5 6.8 -2.5 -6.8 -6.8 -2.5 6.8 -2.5 z" opacity="0.82"/>
+    <circle cx="427" cy="205" r="2.7" opacity="0.78"/>
+    <circle cx="82" cy="217" r="2.1" opacity="0.68"/>
+  </g>
+
+  <!-- Small author signature, quiet in the lower-right corner. -->
+  <text x="446" y="445" text-anchor="end" font-family="Arial, Helvetica, sans-serif"
+        font-size="21" font-weight="600" letter-spacing="2" fill="#15423A" fill-opacity="0.68">Reid Duan</text>
+</svg>

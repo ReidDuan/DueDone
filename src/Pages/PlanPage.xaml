@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- 运行维护注释：计划页界面：仅展示本月剩余日期及每日事项摘要。 -->
+<ContentPage
+    x:Class="Rixu.Pages.PlanPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="计划"
+    Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,22,20,28" Spacing="14">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <VerticalStackLayout Spacing="5">
+                    <Label
+                        Text="未来计划"
+                        FontSize="31"
+                        FontAttributes="Bold"
+                        SemanticProperties.HeadingLevel="Level1" />
+                    <Label
+                        x:Name="PlanSubtitleLabel"
+                        FontSize="13"
+                        TextColor="{StaticResource Muted}" />
+                </VerticalStackLayout>
+                <Border
+                    Grid.Column="1"
+                    BackgroundColor="{StaticResource AccentSoft}"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 14"
+                    Padding="11,7"
+                    VerticalOptions="Start">
+                    <Label
+                        x:Name="HorizonBadgeLabel"
+                        Text="共 30 天"
+                        FontSize="12"
+                        FontAttributes="Bold"
+                        TextColor="{StaticResource AccentDark}" />
+                </Border>
+            </Grid>
+
+            <Border
+                BackgroundColor="{StaticResource AccentSoft}"
+                Stroke="#BFD9CE"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 20"
+                Padding="16,13">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <VerticalStackLayout Spacing="2">
+                        <Label
+                            x:Name="PlannedDaysLabel"
+                            Text="已安排 0 天"
+                            FontSize="18"
+                            FontAttributes="Bold"
+                            TextColor="{StaticResource AccentDark}" />
+                        <Label
+                            Text="继续把日子排成喜欢的样子"
+                            FontSize="12"
+                            TextColor="{StaticResource AccentDark}" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                        <Label
+                            x:Name="UnplannedDaysLabel"
+                            Text="待安排 30 天"
+                            FontSize="18"
+                            FontAttributes="Bold"
+                            TextColor="{StaticResource WarmText}" />
+                        <Label
+                            Text="点一下空白日期就能开始安排"
+                            FontSize="12"
+                            TextColor="{StaticResource WarmText}" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+
+            <Label
+                Text="点选某一天，即可进入当日安排。"
+                FontSize="13"
+                TextColor="{StaticResource Muted}"
+                Margin="2,2,2,0" />
+
+            <VerticalStackLayout x:Name="DaysList" Spacing="10" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

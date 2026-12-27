@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- 运行维护注释：事项编辑界面：标题、可选开始/结束时间列表、保存/删除/取消。 -->
+<ContentPage
+    x:Class="Rixu.Pages.ItemEditPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
+    BackgroundColor="{StaticResource Bg}">
+
+    <Grid RowDefinitions="Auto,*">
+        <Grid
+            Padding="10,10,10,6"
+            ColumnDefinitions="Auto,*,Auto"
+            ColumnSpacing="4">
+            <Button
+                Grid.Column="0"
+                Text="取消"
+                Style="{StaticResource GhostButton}"
+                Clicked="OnCancelClicked" />
+            <Label
+                x:Name="HeaderTitleLabel"
+                Grid.Column="1"
+                Text="添加事项"
+                FontSize="17"
+                FontAttributes="Bold"
+                HorizontalTextAlignment="Center"
+                VerticalTextAlignment="Center"
+                SemanticProperties.HeadingLevel="Level1" />
+            <Button
+                Grid.Column="2"
+                Text="保存"
+                Style="{StaticResource GhostButton}"
+                Clicked="OnSaveClicked" />
+        </Grid>
+
+        <ScrollView Grid.Row="1" x:Name="EditorScroll">
+            <VerticalStackLayout Padding="20,10,20,30" Spacing="16">
+                <Label
+                    x:Name="DateHeadingLabel"
+                    FontSize="28"
+                    FontAttributes="Bold" />
+                <Label
+                    x:Name="DateSubheadingLabel"
+                    FontSize="13"
+                    TextColor="{StaticResource Muted}" />
+
+                <VerticalStackLayout Spacing="7">
+                    <Label Text="要做的事" FontSize="14" FontAttributes="Bold" />
+                    <Border Style="{StaticResource InputBorder}">
+                        <Entry
+                            x:Name="TitleEntry"
+                            Placeholder="例如：整理会议纪要"
+                            ClearButtonVisibility="WhileEditing"
+                            ReturnType="Done"
+                            Completed="OnTitleCompleted"
+                            SemanticProperties.Description="事项内容，最多 80 个字" />
+                    </Border>
+                </VerticalStackLayout>
+
+                <Border Style="{StaticResource Card}" Padding="16">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="开始时间（可选）" FontSize="16" FontAttributes="Bold" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <VerticalStackLayout Spacing="3" VerticalOptions="Center">
+                                <Label Text="开始时间" FontSize="15" FontAttributes="Bold" />
+                                <Label
+                                    x:Name="StartHintLabel"
+                                    Text="默认：随时开始"
+                                    FontSize="12"
+                                    TextColor="{StaticResource Muted}" />
+                            </VerticalStackLayout>
+                            <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                                <Button
+                                    x:Name="StartTimeButton"
+                                    Text="09:00"
+                                    Style="{StaticResource TimeFieldButton}"
+                                    IsVisible="False"
+                                    SemanticProperties.Description="选择开始时间"
+                                    Clicked="OnStartTimeClicked" />
+                                <Switch
+                                    x:Name="StartSwitch"
+                                    VerticalOptions="Center"
+                                    SemanticProperties.Description="是否设置具体开始时间"
+                                    Toggled="OnTimeSwitchToggled" />
+                            </HorizontalStackLayout>
+                        </Grid>
+
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="16">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <VerticalStackLayout Spacing="3">
+                                <Label Text="结束时间" FontSize="16" FontAttributes="Bold" />
+                                <Label
+                                    Text="最多 10 个，到点会发出声音通知；每日结算才结束当天"
+                                    FontSize="12"
+                                    TextColor="{StaticResource Muted}" />
+                            </VerticalStackLayout>
+                            <Border
+                                Grid.Column="1"
+                                BackgroundColor="{StaticResource AccentSoft}"
+                                StrokeThickness="0"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="10,5"
+                                VerticalOptions="Center">
+                                <Label
+                                    x:Name="DeadlineCountLabel"
+                                    Text="0 / 10"
+                                    FontSize="12"
+                                    FontAttributes="Bold"
+                                    TextColor="{StaticResource AccentDark}" />
+                            </Border>
+                        </Grid>
+
+                        <Label
+                            x:Name="NoDeadlineLabel"
+                            Text="还没有设置结束时间。"
+                            FontSize="13"
+                            TextColor="{StaticResource Muted}" />
+
+                        <VerticalStackLayout x:Name="DeadlinesList" Spacing="8" />
+
+                        <Button
+                            x:Name="AddDeadlineButton"
+                            Text="＋ 添加结束时间"
+                            Style="{StaticResource SecondaryButton}"
+                            Clicked="OnAddDeadlineClicked" />
+
+                        <Label
+                            x:Name="DeadlineHintLabel"
+                            Text="每件事最多可设 10 个结束时间；若设了开始时间，结束时间不能早于开始时间。"
+                            FontSize="12"
+                            TextColor="{StaticResource Muted}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border
+                    x:Name="ErrorBorder"
+                    IsVisible="False"
+                    BackgroundColor="{StaticResource DangerSoft}"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 14"
+                    Padding="13,10">
+                    <Label
+                        x:Name="ErrorLabel"
+                        FontSize="13"
+                        TextColor="{StaticResource Danger}" />
+                </Border>
+
+                <Button
+                    x:Name="SaveButton"
+                    Text="保存安排"
+                    Style="{StaticResource PrimaryButton}"
+                    Clicked="OnSaveClicked" />
+                <Button
+                    x:Name="DeleteButton"
+                    Text="删除这件事"
+                    Style="{StaticResource DangerButton}"
+                    IsVisible="False"
+                    Clicked="OnDeleteClicked" />
+                <Label
+                    x:Name="RuleTipLabel"
+                    FontSize="12"
+                    TextColor="{StaticResource Subtle}"
+                    HorizontalTextAlignment="Center"
+                    Margin="4,2,4,0" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

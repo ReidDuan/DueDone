@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- 运行维护注释：Shell 外壳与四个底部标签：今日 today、计划 plan、记录 history、设置 settings。 -->
+<Shell
+    x:Class="Rixu.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:pages="clr-namespace:Rixu.Pages"
+    Title="DueDone"
+    FlyoutBehavior="Disabled"
+    Shell.NavBarIsVisible="False">
+
+    <TabBar>
+        <ShellContent
+            Title="今日"
+            Route="today"
+            ContentTemplate="{DataTemplate pages:TodayPage}" />
+        <ShellContent
+            Title="计划"
+            Route="plan"
+            ContentTemplate="{DataTemplate pages:PlanPage}" />
+        <ShellContent
+            Title="记录"
+            Route="history"
+            ContentTemplate="{DataTemplate pages:HistoryPage}" />
+        <ShellContent
+            Title="设置"
+            Route="settings"
+            ContentTemplate="{DataTemplate pages:SettingsPage}" />
+    </TabBar>
+</Shell>

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- 运行维护注释：批量文本添加界面：多行输入、实时校验、整批提交。 -->
+<ContentPage
+    x:Class="Rixu.Pages.BulkAddPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
+    BackgroundColor="{StaticResource Bg}">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Grid Padding="10,10,10,6" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+            <Button
+                Grid.Column="0"
+                Text="取消"
+                Style="{StaticResource GhostButton}"
+                Clicked="OnCancelClicked" />
+            <Label
+                Grid.Column="1"
+                Text="文本批量添加"
+                FontSize="17"
+                FontAttributes="Bold"
+                HorizontalTextAlignment="Center"
+                VerticalTextAlignment="Center"
+                SemanticProperties.HeadingLevel="Level1" />
+            <Button
+                Grid.Column="2"
+                Text="清空"
+                Style="{StaticResource GhostButton}"
+                Clicked="OnClearClicked" />
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="20,8,20,18" Spacing="12">
+                <Label
+                    x:Name="DateLabel"
+                    FontSize="15"
+                    FontAttributes="Bold"
+                    TextColor="{StaticResource AccentDark}" />
+
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="语法与示例" FontSize="17" FontAttributes="Bold" />
+                        <Label
+                            FontSize="13"
+                            TextColor="{StaticResource Ink}"
+                            Text="一行一条事项。标题放最前；用斜杠 / 分隔可选字段：开始=HH:mm、结束=HH:mm,HH:mm。字段可省略、顺序任意；全部添加到当前选中的日期。" />
+                        <Border
+                            BackgroundColor="{StaticResource AccentSoft}"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 14"
+                            Padding="12,10">
+                            <Label
+                                x:Name="ExamplesLabel"
+                                FontSize="13"
+                                TextColor="{StaticResource AccentDark}"
+                                LineBreakMode="WordWrap" />
+                        </Border>
+                        <Label
+                            FontSize="12"
+                            TextColor="{StaticResource Muted}"
+                            Text="规则：24 小时制 HH:mm；每个事项最多 10 个结束时间，多个用英文逗号或中文逗号分隔且不能重复；有开始时间时，开始不能晚于任一结束时间。空白行忽略。任何一行有错，整批都不会添加。" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="输入事项" FontSize="17" FontAttributes="Bold" />
+                        <Editor
+                            x:Name="BulkEditor"
+                            HeightRequest="230"
+                            FontSize="15"
+                            TextColor="{StaticResource Ink}"
+                            PlaceholderColor="{StaticResource Muted}"
+                            BackgroundColor="{StaticResource Bg}"
+                            Placeholder="例如：&#10;写周报 / 开始=09:00 / 结束=10:30,12:00,13:00&#10;买牛奶"
+                            TextChanged="OnTextChanged"
+                            SemanticProperties.Description="批量文本输入框，一行写一条事项" />
+                        <Border
+                            x:Name="ValidationBorder"
+                            BackgroundColor="{StaticResource WarmSoft}"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 14"
+                            Padding="12,10">
+                            <Label
+                                x:Name="ValidationLabel"
+                                FontSize="13"
+                                TextColor="{StaticResource WarmText}"
+                                LineBreakMode="WordWrap" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <VerticalStackLayout Grid.Row="2" Padding="20,10,20,24" Spacing="8" BackgroundColor="{StaticResource Bg}">
+            <Button
+                x:Name="AddButton"
+                Text="校验并全部添加"
+                Style="{StaticResource PrimaryButton}"
+                MinimumHeightRequest="56"
+                Clicked="OnAddClicked" />
+            <Label
+                FontSize="12"
+                TextColor="{StaticResource Subtle}"
+                HorizontalTextAlignment="Center"
+                Text="保存前会再次校验；只有全部行合法才一次性加入这一天。" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

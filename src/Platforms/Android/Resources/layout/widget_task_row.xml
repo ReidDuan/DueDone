@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_row_root"
+    android:layout_width="match_parent"
+    android:layout_height="42dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:longClickable="true"
+    android:paddingLeft="8dp"
+    android:paddingRight="8dp"
+    android:background="@drawable/widget_row_bg">
+    <TextView
+        android:id="@+id/widget_row_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:singleLine="true"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textSize="15sp"
+        android:textColor="#202622"
+        android:includeFontPadding="false"
+        android:longClickable="true" />
+    <LinearLayout
+        android:id="@+id/widget_row_times"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:layout_gravity="center_vertical"
+        android:gravity="end"
+        android:orientation="vertical"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/widget_row_start"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="34dp"
+            android:gravity="end"
+            android:singleLine="true"
+            android:maxLines="1"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:textColor="#59645D"
+            android:includeFontPadding="false" />
+        <TextView
+            android:id="@+id/widget_row_end"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:minWidth="34dp"
+            android:gravity="end"
+            android:singleLine="true"
+            android:maxLines="1"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:textColor="#59645D"
+            android:includeFontPadding="false" />
+    </LinearLayout>
+    <ImageView
+        android:id="@+id/widget_row_check"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:layout_marginStart="8dp"
+        android:layout_gravity="center_vertical"
+        android:src="@drawable/widget_check_light_pending"
+        android:longClickable="true"
+        android:contentDescription="点击打开，按住圆环 1 秒完成这项任务" />
+</LinearLayout>

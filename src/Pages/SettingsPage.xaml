@@ -1,0 +1,408 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- 运行维护注释：设置页界面：结算/主题/剩余天数、默认折叠的备份与恢复、提醒与版本信息。 -->
+<ContentPage
+    x:Class="Rixu.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="设置"
+    Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,22,20,30" Spacing="14">
+            <VerticalStackLayout Spacing="5">
+                <Label
+                    Text="设置"
+                    FontSize="31"
+                    FontAttributes="Bold"
+                    SemanticProperties.HeadingLevel="Level1" />
+                <Label
+                    Text="全局设置、可安排窗口备份与提醒，都保存在本机。"
+                    FontSize="13"
+                    TextColor="{StaticResource Muted}" />
+            </VerticalStackLayout>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="每日结算时间" FontSize="17" FontAttributes="Bold" />
+                            <Label
+                                x:Name="SettlementHintLabel"
+                                Text="当前：次日 00:00（当天结束）"
+                                FontSize="12"
+                                TextColor="{StaticResource AccentDark}"
+                                FontAttributes="Bold" />
+                        </VerticalStackLayout>
+                        <Button
+                            x:Name="SettlementTimeButton"
+                            Grid.Column="1"
+                            Text="00:00"
+                            Style="{StaticResource TimeFieldButton}"
+                            VerticalOptions="Center"
+                            SemanticProperties.Description="选择每日结算时间"
+                            Clicked="OnSettlementTimeClicked" />
+                    </Grid>
+                    <Label
+                        Text="到点后统一结算当天未完成的事项并锁定当天安排。00:00 表示当天结束（次日 00:00）结算；其他时间表示在当天该时刻结算。"
+                        FontSize="12"
+                        TextColor="{StaticResource Muted}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="9">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="可安排天数" FontSize="17" FontAttributes="Bold" />
+                            <Label Text="按本月剩余天数自动调整，包含今天" FontSize="12" TextColor="{StaticResource Muted}" />
+                        </VerticalStackLayout>
+                        <Label
+                            x:Name="HorizonValueLabel"
+                            Grid.Column="1"
+                            Text="31 天"
+                            FontSize="25"
+                            FontAttributes="Bold"
+                            TextColor="{StaticResource Accent}"
+                            VerticalTextAlignment="Center" />
+                    </Grid>
+                    <Label
+                        x:Name="HorizonHintLabel"
+                        FontSize="12"
+                        TextColor="{StaticResource Muted}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="UI 样式" FontSize="17" FontAttributes="Bold" />
+                    <Label
+                        Text="全局配色样式：暖阳 / 晴空 / 夜幕。点选后立即应用，日后启动也会保持。"
+                        FontSize="12"
+                        TextColor="{StaticResource Muted}" />
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                        <Button
+                            x:Name="UiStyleWarmButton"
+                            Grid.Column="0"
+                            Text="暖阳"
+                            Style="{StaticResource PrimaryButton}"
+                            Clicked="OnWarmStyleClicked" />
+                        <Button
+                            x:Name="UiStyleCoolButton"
+                            Grid.Column="1"
+                            Text="晴空"
+                            Style="{StaticResource OutlineButton}"
+                            Clicked="OnCoolStyleClicked" />
+                        <Button
+                            x:Name="UiStyleNightButton"
+                            Grid.Column="2"
+                            Text="夜幕"
+                            Style="{StaticResource OutlineButton}"
+                            Clicked="OnNightStyleClicked" />
+                    </Grid>
+                    <Label
+                        x:Name="UiStyleHintLabel"
+                        FontSize="12"
+                        TextColor="{StaticResource AccentDark}"
+                        FontAttributes="Bold" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="今日任务桌面小部件" FontSize="17" FontAttributes="Bold" />
+                    <Label
+                        Text="把今天所有任务放到桌面：标题单行省略，能显示更多任务；每项后面都有完成勾，必须按住 1 秒才生效，松手太早不会误触。"
+                        FontSize="12"
+                        TextColor="{StaticResource Muted}" />
+                    <BoxView HeightRequest="1" Color="{StaticResource Divider}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="小卡片显示开始 / 结束时间" FontSize="15" FontAttributes="Bold" />
+                            <Label
+                                Text="开启后，在每项 ✓ 左侧上方显示开始时间，下方显示最晚的结束时间；未设置的时间留空。"
+                                FontSize="12"
+                                TextColor="{StaticResource Muted}" />
+                            <Label
+                                x:Name="WidgetTimesHintLabel"
+                                Text="当前：关闭（任务行只显示标题）"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                TextColor="{StaticResource AccentDark}" />
+                        </VerticalStackLayout>
+                        <Switch
+                            x:Name="WidgetTimesSwitch"
+                            Grid.Column="1"
+                            IsToggled="False"
+                            VerticalOptions="Center"
+                            SemanticProperties.Description="开启或关闭小卡片任务行的开始时间和最晚结束时间"
+                            Toggled="OnWidgetTimesToggled" />
+                    </Grid>
+                    <Button
+                        x:Name="AddTodayWidgetButton"
+                        Text="添加今日任务小部件到桌面"
+                        Style="{StaticResource SmallSecondaryButton}"
+                        Clicked="OnAddTodayWidgetClicked" />
+                    <Label
+                        Text="Android 8 及以上可点上面按钮直接请求添加。若澎湃OS/小米桌面左侧小卡片或其他列表暂时找不到 DueDone：请在桌面空白处长按 → 添加小部件 → 搜索 DueDone → 今日任务；更新安装后如列表仍是旧缓存，请重启一次手机或在系统设置中清除“桌面”缓存后再找。"
+                        FontSize="11"
+                        TextColor="{StaticResource Muted}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="备份与恢复" FontSize="17" FontAttributes="Bold" />
+                            <Label Text="手动可随时 · 自动每月最后一天 00:00 · 两套路径独立" FontSize="12" TextColor="{StaticResource Muted}" />
+                        </VerticalStackLayout>
+                        <Label
+                            x:Name="BackupMonthLabel"
+                            Grid.Column="1"
+                            Text="2026年12月"
+                            FontSize="14"
+                            FontAttributes="Bold"
+                            TextColor="{StaticResource AccentDark}"
+                            VerticalTextAlignment="Center" />
+                    </Grid>
+                    <Button
+                        x:Name="BackupDetailsToggleButton"
+                        Text="展开备份与恢复设置 ▾"
+                        Style="{StaticResource SmallSecondaryButton}"
+                        Clicked="OnBackupDetailsToggleClicked" />
+                    <VerticalStackLayout x:Name="BackupDetailsStack" IsVisible="False" Spacing="10">
+                    <Border
+                        BackgroundColor="{StaticResource AccentSoft}"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 14"
+                        Padding="12,10">
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="手动备份路径" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource AccentDark}" />
+                            <Label x:Name="BackupPathLabel" FontSize="12" TextColor="{StaticResource AccentDark}" LineBreakMode="WordWrap" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Button
+                        x:Name="BackupNowButton"
+                        Text="立即手动备份"
+                        Style="{StaticResource PrimaryButton}"
+                        Clicked="OnBackupMonthClicked" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button
+                            x:Name="ChooseBackupFolderButton"
+                            Grid.Column="0"
+                            Text="选择手动备份路径"
+                            Style="{StaticResource SmallSecondaryButton}"
+                            Clicked="OnChooseBackupFolderClicked" />
+                        <Button
+                            x:Name="ResetBackupPathButton"
+                            Grid.Column="1"
+                            Text="恢复手动默认路径"
+                            Style="{StaticResource SmallSecondaryButton}"
+                            Clicked="OnResetBackupPathClicked" />
+                    </Grid>
+
+                    <BoxView HeightRequest="1" Color="{StaticResource Divider}" />
+                    <Label Text="自动月度备份" FontSize="15" FontAttributes="Bold" />
+                    <Border
+                        BackgroundColor="{StaticResource WarmSoft}"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 14"
+                        Padding="12,10">
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="自动备份路径" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource WarmText}" />
+                            <Label x:Name="AutoBackupPathLabel" FontSize="12" TextColor="{StaticResource WarmText}" LineBreakMode="WordWrap" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Label x:Name="AutoBackupStatusLabel" FontSize="12" TextColor="{StaticResource Muted}" LineBreakMode="WordWrap" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button
+                            x:Name="ChooseAutoBackupFolderButton"
+                            Grid.Column="0"
+                            Text="选择自动备份路径"
+                            Style="{StaticResource SmallSecondaryButton}"
+                            Clicked="OnChooseAutoBackupFolderClicked" />
+                        <Button
+                            x:Name="ResetAutoBackupPathButton"
+                            Grid.Column="1"
+                            Text="恢复自动默认路径"
+                            Style="{StaticResource SmallSecondaryButton}"
+                            Clicked="OnResetAutoBackupPathClicked" />
+                    </Grid>
+
+                    <BoxView HeightRequest="1" Color="{StaticResource Divider}" />
+                    <Button
+                        x:Name="ImportBackupButton"
+                        Text="导入备份…"
+                        Style="{StaticResource SecondaryButton}"
+                        Clicked="OnImportBackupClicked" />
+                    <Label
+                        x:Name="BackupStatusLabel"
+                        FontSize="12"
+                        TextColor="{StaticResource Muted}"
+                        LineBreakMode="WordWrap" />
+                    <Label
+                        Text="导入前会先显示日期范围预览并询问；确认后替换备份范围内仍可编辑的日期。新备份还包含最近记录快照：导入后会按备份替换“记录”页的总结和最近记录（旧备份没有记录字段则保持不变）。范围外/已结算日程和全局设置不变。手动备份文件名 DueDone-manual-…；自动备份 DueDone-auto-…。"
+                        FontSize="12"
+                        TextColor="{StaticResource Muted}" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="次日安排提醒" FontSize="17" FontAttributes="Bold" />
+                            <Label
+                                Text="提醒前一天：明天的安排还没有写好"
+                                FontSize="12"
+                                TextColor="{StaticResource Muted}" />
+                        </VerticalStackLayout>
+                        <Switch
+                            x:Name="ReminderSwitch"
+                            Grid.Column="1"
+                            IsToggled="True"
+                            VerticalOptions="Center"
+                            SemanticProperties.Description="开启或关闭次日安排提醒"
+                            Toggled="OnReminderToggled" />
+                    </Grid>
+
+                    <VerticalStackLayout x:Name="ReminderTimeRow" Spacing="12">
+                        <BoxView HeightRequest="1" Color="{StaticResource Divider}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <VerticalStackLayout Spacing="3">
+                                <Label Text="每日检查时间" FontSize="15" FontAttributes="Bold" />
+                                <Label
+                                    Text="只有明天没有任何安排时才会通知"
+                                    FontSize="12"
+                                    TextColor="{StaticResource Muted}" />
+                            </VerticalStackLayout>
+                            <Button
+                                x:Name="ReminderTimeButton"
+                                Grid.Column="1"
+                                Text="20:00"
+                                Style="{StaticResource TimeFieldButton}"
+                                VerticalOptions="Center"
+                                SemanticProperties.Description="选择每日次日安排提醒时间"
+                                Clicked="OnReminderTimeClicked" />
+                        </Grid>
+                    </VerticalStackLayout>
+
+                    <Border
+                        BackgroundColor="{StaticResource AccentSoft}"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 14"
+                        Padding="12,10">
+                        <Label
+                            x:Name="PermissionStatusLabel"
+                            FontSize="12"
+                            TextColor="{StaticResource Muted}" />
+                    </Border>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button
+                            x:Name="PermissionButton"
+                            Grid.Column="0"
+                            Text="允许系统通知"
+                            Style="{StaticResource SmallSecondaryButton}"
+                            Clicked="OnPermissionClicked" />
+                        <Button
+                            Grid.Column="1"
+                            Text="发送测试提醒"
+                            Style="{StaticResource SmallSecondaryButton}"
+                            Clicked="OnTestNotificationClicked" />
+                    </Grid>
+
+                    <BoxView HeightRequest="1" Color="{StaticResource Divider}" />
+                    <VerticalStackLayout Spacing="3">
+                        <Label Text="后台提醒可靠性" FontSize="15" FontAttributes="Bold" />
+                        <Label
+                            Text="精确提醒、省电策略和自启动会影响后台能否按时提醒。"
+                            FontSize="12"
+                            TextColor="{StaticResource Muted}" />
+                    </VerticalStackLayout>
+
+                    <Border
+                        BackgroundColor="{StaticResource AccentSoft}"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 14"
+                        Padding="12,10">
+                        <Label
+                            x:Name="ExactAlarmStatusLabel"
+                            FontSize="12"
+                            TextColor="{StaticResource Muted}" />
+                    </Border>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button
+                            x:Name="ExactAlarmButton"
+                            Grid.Column="0"
+                            Text="允许精确提醒"
+                            Style="{StaticResource SmallSecondaryButton}"
+                            Clicked="OnExactAlarmClicked" />
+                        <Button
+                            Grid.Column="1"
+                            Text="打开应用信息"
+                            Style="{StaticResource SmallSecondaryButton}"
+                            Clicked="OnOpenAppSettingsClicked" />
+                    </Grid>
+
+                    <Label
+                        Text="部分系统（如小米澎湃OS）从最近任务划掉或一键清理会强制停止应用。强行停止后系统会清掉闹钟，直到再次打开应用才恢复，期间到点不会提醒。请避免强行停止 DueDone；在应用信息中把省电策略设为“无限制”、允许自启动，并保持通知与精确提醒开启。"
+                        FontSize="12"
+                        TextColor="{StaticResource Muted}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="11">
+                    <Label Text="结算与保存规则" FontSize="17" FontAttributes="Bold" />
+
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Text="•" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource Warm}" VerticalTextAlignment="Start" />
+                        <Label Grid.Column="1" FontSize="13" TextColor="{StaticResource Ink}" Text="事项数量不限。每个事项有可选的开始时间（默认“随时开始”）和最多 10 个结束时间；不再单独设置旧“结束时间”。" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Text="•" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource Warm}" VerticalTextAlignment="Start" />
+                        <Label Grid.Column="1" FontSize="13" TextColor="{StaticResource Ink}" Text="每个事项最多可设置 10 个结束时间（升序、不重复）。若设置了开始时间，开始时间不能晚于任一结束时间；开始和结束时间都可以不设。" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Text="•" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource Warm}" VerticalTextAlignment="Start" />
+                        <Label Grid.Column="1" FontSize="13" TextColor="{StaticResource Ink}" Text="开始时间、每个结束时间到点都会在通知栏提醒，并可直接选择完成或未完成；到点未完成会标记已过，但不会提前锁定当天，仍可在每日结算前完成。" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Text="•" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource Warm}" VerticalTextAlignment="Start" />
+                        <Label Grid.Column="1" FontSize="13" TextColor="{StaticResource Ink}" Text="到达每日结算时间后统一结算：当时未完成的事项会写入记录，当天安排随即锁定。" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Text="•" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource Warm}" VerticalTextAlignment="Start" />
+                        <Label Grid.Column="1" FontSize="13" TextColor="{StaticResource Ink}" Text="记录只保存在本机，最近 30 天可查，过期后自动清理。" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Text="•" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource Warm}" VerticalTextAlignment="Start" />
+                        <Label Grid.Column="1" FontSize="13" TextColor="{StaticResource Ink}" Text="下一天还没有安排时，可以一键复制当前这天的安排，再逐项修改。" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <VerticalStackLayout Spacing="4" Margin="0,4,0,0">
+                <Label
+                    Text="DueDone · 把每一天，排成喜欢的样子"
+                    FontSize="14"
+                    FontAttributes="Bold"
+                    TextColor="{StaticResource AccentDark}"
+                    HorizontalTextAlignment="Center" />
+                <Label
+                    Text="作者：Reid Duan"
+                    FontSize="12"
+                    TextColor="{StaticResource Muted}"
+                    HorizontalTextAlignment="Center" />
+                <Label
+                    x:Name="VersionLabel"
+                    FontSize="12"
+                    TextColor="{StaticResource Subtle}"
+                    HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

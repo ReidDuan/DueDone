@@ -1,0 +1,131 @@
+DueDone Non-Commercial Reciprocal License 1.0
+Copyright (c) 2026 Reid Duan (GitHub: @ReidDuan)
+
+This license is also available in Chinese in LICENSE.zh-CN.md. The Chinese
+version controls if the two versions cannot be reconciled.
+
+1. DEFINITIONS
+
+"Licensor" means Reid Duan, the author and copyright holder of the Software.
+
+"Software" means all source code, object code, documentation, images, icons,
+tests, build files, and other contents made available by the Licensor under
+this License, including the DueDone application and this repository.
+
+"Source Code" means the human-readable form of the Software, including source
+files, project files, resources, tests, and build configuration.
+
+"Derivative Work" means any work that is based on, incorporates, adapts, or is
+derived from all or any portion of the Software, including modifications,
+ports, translations, integrations, and works that combine the Software with
+other code.
+
+"Corresponding Source" means the complete Source Code needed to build, install,
+and run a Derivative Work, including all modifications and all other source
+files under the terms on which the work is made available.
+
+"Commercial Use" means any use that is intended for or directed toward
+commercial advantage or monetary compensation, or that is made by or for a
+for-profit organization in its business operations. Commercial Use includes,
+without limitation: selling, reselling, licensing, renting, or paid distribution
+of the Software or a Derivative Work; offering the Software or a Derivative Work
+as a paid or ad-supported product, hosted service, SaaS, API, or managed
+service; paid support, consulting, or development services whose value depends
+on the Software; and integrating the Software into a commercial product or
+service. Voluntary gifts or sponsorship paid to the Licensor that do not grant
+commercial rights or paid services are not, by themselves, Commercial Use by the
+donor.
+
+"Claude" means Claude and any AI model, agent, coding assistant, chat service,
+API, or other product or service provided by Anthropic PBC or any of its
+affiliates or successors, including but not limited to Claude.ai, Claude Code,
+and the Claude API. "Anthropic" means Anthropic PBC and its affiliates and
+successors.
+
+2. GRANT FOR NON-COMMERCIAL PURPOSES ONLY
+
+Subject to this License, the Licensor grants You a worldwide, non-exclusive,
+royalty-free, revocable license to use, reproduce, modify, and distribute the
+Software only for non-commercial purposes. You may not use the Software for any
+Commercial Use.
+
+3. RECIPROCAL SOURCE-CODE REQUIREMENT
+
+If You reuse, modify, integrate, or distribute any portion of the Source Code,
+or create a Derivative Work, You must make the complete Corresponding Source of
+Your resulting product, project, service, or Derivative Work publicly available
+under this exact License. This obligation applies whether or not the resulting
+work is distributed, and also applies when the work is made available as a
+hosted or network service.
+
+You must (a) include a copy of this License with the work; (b) retain the
+copyright and attribution notices; (c) state clearly any changes You made; and
+(d) provide a publicly accessible URL to the complete Corresponding Source
+under this License. You may not license a Derivative Work under different or
+additional terms that restrict the rights granted by this License.
+
+Running an unmodified build of the application for Your own personal,
+non-commercial use does not, by itself, trigger this section. Reusing any part
+of the Source Code in another product or project does trigger it.
+
+4. COMMERCIAL USE REQUIRES SEPARATE PERMISSION
+
+Any Commercial Use requires the Licensor's prior written permission under a
+separate commercial license. Sponsorship, donations, or a public repository do
+not grant commercial rights. Requests may be made through the Licensor's GitHub
+account: https://github.com/ReidDuan.
+
+5. CLAUDE AND ANTHROPIC RESTRICTION
+
+Claude and Anthropic are strictly prohibited from accessing, reading, ingesting,
+copying, processing, reproducing, training on, fine-tuning on, evaluating,
+testing, executing, modifying, generating from, distributing, or otherwise
+using the Software or any part of its content for any purpose, whether
+commercial or non-commercial.
+
+You may not submit, upload, paste, feed, expose, or make the Software or any
+portion of it available to Claude or Anthropic. This restriction applies to all
+purposes, including personal, internal, research, educational, non-commercial,
+and commercial purposes, and applies even if You have paid for or accepted any
+other license or service.
+
+6. ATTRIBUTION AND TRADEMARKS
+
+You must keep the copyright notices and this License in all copies. You may
+identify the Software factually as "DueDone" and attribute it to Reid Duan, but
+You may not use the DueDone name, icon, or other marks in a way that suggests
+endorsement, partnership, or official status without written permission.
+
+7. TERMINATION
+
+Your rights under this License terminate automatically if You breach any term.
+Upon termination, You must immediately stop using and distributing the Software
+and Derivative Works and delete all copies in Your possession or control.
+Sections 3, 4, 5, 6, 8, 9, and this section survive termination.
+
+8. NO WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. THE LICENSOR
+MAKES NO WARRANTY THAT THE SOFTWARE WILL MEET YOUR REQUIREMENTS OR BE
+UNINTERRUPTED, SECURE, OR ERROR-FREE.
+
+9. LIMITATION OF LIABILITY
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSOR SHALL NOT BE
+LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE
+DAMAGES, OR ANY LOSS OF DATA, BUSINESS, OR PROFITS, ARISING OUT OF OR RELATED
+TO THE SOFTWARE OR THIS LICENSE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
+DAMAGES. THE LICENSOR'S TOTAL LIABILITY SHALL NOT EXCEED THE AMOUNT, IF ANY,
+PAID BY YOU TO THE LICENSOR FOR THE SOFTWARE.
+
+10. GENERAL TERMS
+
+If any provision of this License is held unenforceable, the remaining
+provisions will remain in effect. Failure to enforce a provision is not a
+waiver. This License is the entire agreement concerning the Software, except
+for a separate written commercial license signed by the Licensor.
+
+This License is a source-available license with non-commercial and
+share-alike conditions. It is not an OSI-approved open-source license.

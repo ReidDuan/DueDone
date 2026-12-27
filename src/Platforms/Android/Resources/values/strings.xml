@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">今日任务清单：标题单行省略，按住任务 1 秒才完成。</string>
+</resources>

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- 运行维护注释：未来事件提醒编辑界面：日期/时间/间隔/次数与保存取消。 -->
+<ContentPage
+    x:Class="Rixu.Pages.FutureReminderEditPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
+    BackgroundColor="{StaticResource Bg}">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Grid Padding="10,10,10,6" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+            <Button Grid.Column="0" Text="取消" Style="{StaticResource GhostButton}" Clicked="OnCancelClicked" />
+            <Label x:Name="HeaderTitleLabel" Grid.Column="1" Text="新建未来事件提醒" FontSize="17" FontAttributes="Bold"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                   SemanticProperties.HeadingLevel="Level1" />
+            <BoxView Grid.Column="2" WidthRequest="72" Color="Transparent" />
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="20,8,20,18" Spacing="12">
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="提醒名称" FontSize="16" FontAttributes="Bold" />
+                        <Border Style="{StaticResource InputBorder}">
+                            <Entry x:Name="TitleEntry" Placeholder="例如：吃药、开会、给家里打电话" MaxLength="80" ClearButtonVisibility="WhileEditing"
+                                   SemanticProperties.Description="未来事件提醒名称，最多 80 个字" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="提醒日期与时间" FontSize="17" FontAttributes="Bold" />
+                        <Label FontSize="12" TextColor="{StaticResource Muted}" Text="年默认当年、月默认当月，可自行选择修改；时间精确到分钟。" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <VerticalStackLayout Grid.Column="0" Spacing="4">
+                                <Label Text="年" FontSize="13" TextColor="{StaticResource Muted}" />
+                                <Picker x:Name="YearPicker" Title="选择年份" SelectedIndexChanged="OnDatePickerChanged" SemanticProperties.Description="未来提醒年份" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                <Label Text="月" FontSize="13" TextColor="{StaticResource Muted}" />
+                                <Picker x:Name="MonthPicker" Title="选择月份" SelectedIndexChanged="OnDatePickerChanged" SemanticProperties.Description="未来提醒月份" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="2" Spacing="4">
+                                <Label Text="日" FontSize="13" TextColor="{StaticResource Muted}" />
+                                <Picker x:Name="DayPicker" Title="选择日期" SelectedIndexChanged="OnDatePickerChanged" SemanticProperties.Description="未来提醒日期" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <VerticalStackLayout Spacing="3" VerticalOptions="Center">
+                                <Label Text="时间（时:分）" FontSize="14" FontAttributes="Bold" />
+                                <Label x:Name="TimeHintLabel" FontSize="12" TextColor="{StaticResource Muted}" />
+                            </VerticalStackLayout>
+                            <Button x:Name="TimeButton" Grid.Column="1" Text="09:00" Style="{StaticResource TimeFieldButton}"
+                                    Clicked="OnTimeClicked" SemanticProperties.Description="选择未来提醒的小时和分钟" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="重复提醒（带声音）" FontSize="17" FontAttributes="Bold" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <VerticalStackLayout Spacing="3" VerticalOptions="Center">
+                                <Label Text="间隔（分钟）" FontSize="14" FontAttributes="Bold" />
+                                <Label FontSize="12" TextColor="{StaticResource Muted}" Text="0–10080 的整数；0 表示不重复" />
+                            </VerticalStackLayout>
+                            <Border Grid.Column="1" Style="{StaticResource InputBorder}" WidthRequest="120">
+                                <Entry x:Name="IntervalEntry" Keyboard="Numeric" MaxLength="5" HorizontalTextAlignment="Center"
+                                       Placeholder="30" SemanticProperties.Description="重复提醒间隔分钟" />
+                            </Border>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <VerticalStackLayout Spacing="3" VerticalOptions="Center">
+                                <Label Text="提醒次数" FontSize="14" FontAttributes="Bold" />
+                                <Label FontSize="12" TextColor="{StaticResource Muted}" Text="包含首次提醒，1–100 次" />
+                            </VerticalStackLayout>
+                            <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
+                                <Stepper x:Name="CountStepper" Minimum="1" Maximum="100" Increment="1" Value="1"
+                                         ValueChanged="OnCountChanged" SemanticProperties.Description="提醒总次数，包含首次" />
+                                <Label x:Name="CountLabel" Text="1 次" FontSize="15" FontAttributes="Bold" VerticalTextAlignment="Center" />
+                            </HorizontalStackLayout>
+                        </Grid>
+                        <Label FontSize="12" TextColor="{StaticResource Muted}" LineBreakMode="WordWrap"
+                               Text="例如：间隔 30 分钟、次数 3，会在设定时间提醒第 1 次，之后每隔 30 分钟再提醒一次，共提醒 3 次，每次都有声音和振动。" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border x:Name="ErrorBorder" IsVisible="False" BackgroundColor="{StaticResource DangerSoft}" StrokeThickness="0"
+                        StrokeShape="RoundRectangle 14" Padding="13,10">
+                    <Label x:Name="ErrorLabel" FontSize="13" TextColor="{StaticResource Danger}" LineBreakMode="WordWrap" />
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <VerticalStackLayout Grid.Row="2" Padding="20,10,20,24" Spacing="8" BackgroundColor="{StaticResource Bg}">
+            <Button x:Name="SaveButton" Text="保存提醒" Style="{StaticResource PrimaryButton}" MinimumHeightRequest="56" Clicked="OnSaveClicked" />
+            <Label FontSize="12" TextColor="{StaticResource Subtle}" HorizontalTextAlignment="Center"
+                   Text="提醒时间必须晚于当前时间；保存后按年月日、时、分及重复次数自动提醒。" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

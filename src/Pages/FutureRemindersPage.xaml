@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- 运行维护注释：未来事件提醒列表界面：空态、列表容器、新建/返回。 -->
+<ContentPage
+    x:Class="Rixu.Pages.FutureRemindersPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
+    BackgroundColor="{StaticResource Bg}">
+
+    <Grid RowDefinitions="Auto,*">
+        <Grid Padding="10,10,10,6" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+            <Button Grid.Column="0" Text="返回" Style="{StaticResource GhostButton}" Clicked="OnBackClicked" />
+            <Label Grid.Column="1" Text="未来事件提醒" FontSize="17" FontAttributes="Bold"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                   SemanticProperties.HeadingLevel="Level1" />
+            <Button Grid.Column="2" Text="＋ 新建" Style="{StaticResource GhostButton}" Clicked="OnNewClicked" />
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="20,8,20,30" Spacing="12">
+                <Label FontSize="13" TextColor="{StaticResource Muted}" LineBreakMode="WordWrap"
+                       Text="按年月日时分设置提醒，可设定每隔多少分钟再提醒，以及总共提醒次数。每次到点都会发出带声音和振动的通知。" />
+                <Label x:Name="EmptyLabel" FontSize="15" TextColor="{StaticResource Muted}" HorizontalTextAlignment="Center"
+                       Margin="0,24,0,0" Text="还没有未来事件提醒。点右上角“＋ 新建”添加一个。" />
+                <VerticalStackLayout x:Name="CardsContainer" Spacing="12" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

@@ -1,0 +1,38 @@
+# Build outputs
+bin/
+obj/
+artifacts/
+*.apk
+*.aab
+*.apks
+*.idsig
+.maui/
+
+# Local signing / secrets — never commit these
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.key
+*.pem
+*.cer
+keystore-password.txt
+signing.properties
+.env
+.env.*
+secrets/
+*.user
+
+# IDE and OS files
+.vs/
+.vscode/
+*.suo
+*.userprefs
+.DS_Store
+Thumbs.db
+
+# Logs and local scratch
+*.log
+*.tmp
+.tmp/
+.test-temp*/

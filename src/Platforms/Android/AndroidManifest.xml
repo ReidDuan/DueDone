@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+	<!--
+		隐私：计划与复盘只保存在应用私有目录，禁止系统云备份和设备间直传。
+		allowBackup=false、fullBackupContent=false 与 dataExtractionRules 共同覆盖各 Android 版本。
+	-->
+	<application
+		android:allowBackup="false"
+		android:fullBackupContent="false"
+		android:dataExtractionRules="@xml/data_extraction_rules"
+		android:icon="@mipmap/duedone_icon"
+		android:roundIcon="@mipmap/duedone_icon_round"
+		android:supportsRtl="true"></application>
+
+	<!-- Android 13（API 33）及以上的运行时通知权限；低版本系统自动忽略。 -->
+	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+	<!-- 开机后由 BootReceiver 重新安排本地提醒（接收 ACTION_BOOT_COMPLETED）。 -->
+	<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+	<!-- Android 12+ 的“闹钟和提醒”特殊权限：用户允许后，事项开始/结束、未来提醒、结算和自动备份的
+	     单次唤醒使用精确闹钟；未允许时自动回退为非精确闹钟，提醒仍会工作但可能被系统推迟。 -->
+	<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+	<!-- 今日任务小部件长按完成时的轻震动反馈（安装时普通权限，无运行时弹窗）。 -->
+	<uses-permission android:name="android.permission.VIBRATE" />
+
+	<!-- DueDone完全离线且不使用生物识别；移除 AndroidX/调试依赖合并进来的无关权限。 -->
+	<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+	<uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
+	<uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
+
+	<!--
+		应用完全离线：有意不声明 INTERNET / ACCESS_NETWORK_STATE。
+		SCHEDULE_EXACT_ALARM 仅用于按时唤醒本地提醒，属于用户可授予的特殊权限，不联网、不读取数据。
+		若后续调试/热重载确实需要联网，由 Lead 在集成时单独处理。
+	-->
+	<!-- 每日提醒接收器与开机接收器由 C# 特性（BroadcastReceiver / IntentFilter）生成，不在此手动声明。 -->
+</manifest>

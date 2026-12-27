@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- 运行维护注释：今日页界面：日期/进度摘要、四操作按钮两行、时间安排与随时开始、添加入口。 -->
+<ContentPage
+    x:Class="Rixu.Pages.TodayPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="今日"
+    Shell.NavBarIsVisible="False">
+
+    <ScrollView x:Name="PageScroll">
+        <VerticalStackLayout Padding="20,22,20,28" Spacing="14">
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <VerticalStackLayout Spacing="5">
+                    <Label
+                        x:Name="DayTitleLabel"
+                        Text="12月27日"
+                        FontSize="31"
+                        FontAttributes="Bold"
+                        SemanticProperties.HeadingLevel="Level1" />
+                    <HorizontalStackLayout Spacing="8">
+                        <Border
+                            x:Name="DayBadgeBorder"
+                            BackgroundColor="{StaticResource AccentSoft}"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 10"
+                            Padding="10,4"
+                            VerticalOptions="Center">
+                            <Label
+                                x:Name="DayBadgeLabel"
+                                Text="今天"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                TextColor="{StaticResource AccentDark}" />
+                        </Border>
+                        <Label
+                            x:Name="DaySubLabel"
+                            Text="周日 · 2026年"
+                            FontSize="13"
+                            TextColor="{StaticResource Muted}"
+                            VerticalTextAlignment="Center" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+
+                <Border
+                    Grid.Column="1"
+                    BackgroundColor="{StaticResource Surface}"
+                    Stroke="{StaticResource Border}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 14"
+                    Padding="11,7"
+                    VerticalOptions="Start">
+                    <Label
+                        x:Name="HorizonBadgeLabel"
+                        Text="30 天计划"
+                        FontSize="12"
+                        FontAttributes="Bold"
+                        TextColor="{StaticResource AccentDark}" />
+                </Border>
+            </Grid>
+
+            <Grid ColumnDefinitions="48,*,48" ColumnSpacing="8">
+                <Button
+                    x:Name="PrevButton"
+                    Grid.Column="0"
+                    Text="‹"
+                    Style="{StaticResource IconButton}"
+                    BackgroundColor="{StaticResource Surface}"
+                    BorderColor="{StaticResource Border}"
+                    BorderWidth="1"
+                    SemanticProperties.Description="前一天"
+                    Clicked="OnPreviousDayClicked" />
+                <Border
+                    Grid.Column="1"
+                    BackgroundColor="{StaticResource Surface}"
+                    Stroke="{StaticResource Border}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 14"
+                    Padding="10,8">
+                    <Label
+                        x:Name="RangeLabel"
+                        Text="可安排第 1 / 30 天"
+                        FontSize="13"
+                        TextColor="{StaticResource Muted}"
+                        HorizontalTextAlignment="Center"
+                        VerticalTextAlignment="Center" />
+                </Border>
+                <Button
+                    x:Name="NextButton"
+                    Grid.Column="2"
+                    Text="›"
+                    Style="{StaticResource IconButton}"
+                    BackgroundColor="{StaticResource Surface}"
+                    BorderColor="{StaticResource Border}"
+                    BorderWidth="1"
+                    SemanticProperties.Description="后一天"
+                    Clicked="OnNextDayClicked" />
+            </Grid>
+
+            <Border
+                x:Name="NotificationOffBorder"
+                IsVisible="False"
+                BackgroundColor="{StaticResource DangerSoft}"
+                Stroke="#E7BDB6"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 18"
+                Padding="12,10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                        <Label
+                            Text="通知栏声音提醒未开启"
+                            FontSize="14"
+                            FontAttributes="Bold"
+                            TextColor="{StaticResource Danger}" />
+                        <Label
+                            Text="事项到点、未来事件提醒、每日结算和次日提醒不会弹出通知。"
+                            FontSize="12"
+                            TextColor="{StaticResource Danger}" />
+                    </VerticalStackLayout>
+                    <Button
+                        x:Name="EnableNotificationsButton"
+                        Grid.Column="1"
+                        Text="开启通知"
+                        Style="{StaticResource SmallPrimaryButton}"
+                        VerticalOptions="Center"
+                        Clicked="OnEnableNotificationsClicked" />
+                </Grid>
+            </Border>
+
+            <Border
+                BackgroundColor="{StaticResource Accent}"
+                StrokeThickness="0"
+                StrokeShape="RoundRectangle 24"
+                Padding="18">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <VerticalStackLayout Spacing="5">
+                        <Label
+                            x:Name="SummaryTitleLabel"
+                            Text="这一天还没有安排"
+                            FontSize="19"
+                            FontAttributes="Bold"
+                            TextColor="{StaticResource White}" />
+                        <Label
+                            x:Name="SummaryDetailLabel"
+                            FontSize="13"
+                            TextColor="#D7E7E1" />
+                        <ProgressBar
+                            x:Name="CompletionProgress"
+                            Margin="0,8,0,0"
+                            Progress="0" />
+                    </VerticalStackLayout>
+                    <Label
+                        x:Name="SummaryPercentLabel"
+                        Grid.Column="1"
+                        Text="0%"
+                        FontSize="27"
+                        FontAttributes="Bold"
+                        TextColor="#FFD3A4"
+                        VerticalTextAlignment="Center" />
+                </Grid>
+            </Border>
+
+            <Border
+                x:Name="FinalizedBorder"
+                IsVisible="False"
+                BackgroundColor="{StaticResource AccentSoft}"
+                Stroke="#BFD9CE"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 20"
+                Padding="15">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <VerticalStackLayout Spacing="3">
+                        <Label
+                            x:Name="FinalizedTitleLabel"
+                            FontSize="15"
+                            FontAttributes="Bold"
+                            TextColor="{StaticResource AccentDark}" />
+                        <Label
+                            x:Name="FinalizedDetailLabel"
+                            FontSize="12"
+                            TextColor="{StaticResource AccentDark}" />
+                    </VerticalStackLayout>
+                    <Button
+                        Grid.Column="1"
+                        Text="查看记录"
+                        Style="{StaticResource SmallSecondaryButton}"
+                        BackgroundColor="{StaticResource Surface}"
+                        VerticalOptions="Center"
+                        Clicked="OnViewHistoryClicked" />
+                </Grid>
+            </Border>
+
+            <VerticalStackLayout Spacing="8">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button
+                        x:Name="BulkAddButton"
+                        Grid.Column="0"
+                        Text="文本批量添加…"
+                        Style="{StaticResource SmallSecondaryButton}"
+                        IsVisible="False"
+                        SemanticProperties.Description="用文本语法一次添加多条事项"
+                        Clicked="OnBulkAddClicked" />
+                    <Button
+                        x:Name="FutureRemindersButton"
+                        Grid.Column="1"
+                        Text="未来事件提醒…"
+                        Style="{StaticResource SmallSecondaryButton}"
+                        SemanticProperties.Description="管理未来事件提醒：设置年月日时分、间隔分钟和提醒次数"
+                        Clicked="OnFutureRemindersClicked" />
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button
+                        x:Name="CopyNextDayButton"
+                        Grid.Column="0"
+                        Text="复制为下一天"
+                        Style="{StaticResource SmallSecondaryButton}"
+                        IsVisible="False"
+                        SemanticProperties.Description="把当天事项复制到下一天，已有任务需确认覆盖；当天没有任务时，确认后清空下一天任务"
+                        Clicked="OnCopyToNextDayClicked" />
+                    <Button
+                        x:Name="CopyAllButton"
+                        Grid.Column="1"
+                        Text="复制到剩余天…"
+                        Style="{StaticResource SmallSecondaryButton}"
+                        IsVisible="False"
+                        SemanticProperties.Description="把当天事项复制到本月剩余日期，已有任务需确认覆盖；当天没有任务时，确认后清空剩余天的任务"
+                        Clicked="OnCopyAllClicked" />
+                </Grid>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="TimedSection" Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="时间安排" FontSize="18" FontAttributes="Bold" />
+                    <Label
+                        x:Name="TimedCountLabel"
+                        Grid.Column="1"
+                        FontSize="12"
+                        TextColor="{StaticResource Muted}"
+                        VerticalTextAlignment="Center" />
+                </Grid>
+                <VerticalStackLayout x:Name="TimedList" Spacing="10" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="UntimedSection" Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="随时开始" FontSize="18" FontAttributes="Bold" />
+                    <Label
+                        x:Name="UntimedCountLabel"
+                        Grid.Column="1"
+                        FontSize="12"
+                        TextColor="{StaticResource Muted}"
+                        VerticalTextAlignment="Center" />
+                </Grid>
+                <VerticalStackLayout x:Name="UntimedList" Spacing="10" />
+            </VerticalStackLayout>
+
+            <Border
+                x:Name="EmptyStateBorder"
+                Style="{StaticResource Card}"
+                Padding="22,26">
+                <VerticalStackLayout Spacing="10">
+                    <Border
+                        BackgroundColor="{StaticResource WarmSoft}"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 28"
+                        WidthRequest="56"
+                        HeightRequest="56"
+                        Padding="0"
+                        HorizontalOptions="Center">
+                        <Label
+                            Text="日"
+                            FontSize="24"
+                            FontAttributes="Bold"
+                            TextColor="{StaticResource WarmText}"
+                            HorizontalTextAlignment="Center"
+                            VerticalTextAlignment="Center" />
+                    </Border>
+                    <Label
+                        x:Name="EmptyTitleLabel"
+                        Text="这一天还是空白"
+                        FontSize="20"
+                        FontAttributes="Bold"
+                        HorizontalTextAlignment="Center" />
+                    <Label
+                        x:Name="EmptyDetailLabel"
+                        FontSize="14"
+                        TextColor="{StaticResource Muted}"
+                        HorizontalTextAlignment="Center" />
+                    <Button
+                        x:Name="EmptyCopyButton"
+                        Text="复制上一天安排"
+                        Style="{StaticResource SecondaryButton}"
+                        HorizontalOptions="Fill"
+                        Margin="0,6,0,0"
+                        Clicked="OnCopyFromPreviousClicked" />
+                    <Button
+                        x:Name="EmptyAddButton"
+                        Text="添加第一件事"
+                        Style="{StaticResource PrimaryButton}"
+                        HorizontalOptions="Fill"
+                        Clicked="OnAddClicked" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button
+                x:Name="AddButton"
+                Text="＋ 添加事项"
+                Style="{StaticResource PrimaryButton}"
+                Clicked="OnAddClicked" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- 运行维护注释：MAUI 模板基础颜色资源；运行时主题颜色由 ThemeService/UiKit.Palette 覆盖，修改需三处一致。 -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <Color x:Key="Bg">#FAF7F2</Color>
+    <Color x:Key="Surface">#FFFFFF</Color>
+    <Color x:Key="Ink">#202622</Color>
+    <Color x:Key="Muted">#59645D</Color>
+    <Color x:Key="Subtle">#667169</Color>
+    <Color x:Key="Accent">#1F5E54</Color>
+    <Color x:Key="AccentDark">#16443D</Color>
+    <Color x:Key="AccentSoft">#DDEBE4</Color>
+    <Color x:Key="Warm">#E8834A</Color>
+    <Color x:Key="WarmSoft">#FCECDD</Color>
+    <Color x:Key="WarmText">#88421D</Color>
+    <Color x:Key="Danger">#92372F</Color>
+    <Color x:Key="DangerSoft">#F9E3E0</Color>
+    <Color x:Key="Border">#E8E2D8</Color>
+    <Color x:Key="Divider">#EFEAE2</Color>
+    <Color x:Key="Completed">#657068</Color>
+    <Color x:Key="White">#FFFFFF</Color>
+    <Color x:Key="Transparent">Transparent</Color>
+
+    <SolidColorBrush x:Key="BgBrush" Color="{StaticResource Bg}" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource Surface}" />
+    <SolidColorBrush x:Key="InkBrush" Color="{StaticResource Ink}" />
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource Accent}" />
+    <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource Border}" />
+</ResourceDictionary>

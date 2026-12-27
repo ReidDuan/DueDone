@@ -1,0 +1,12 @@
+<!-- 运行维护注释：应用级资源字典：合并全局 Colors.xaml / Styles.xaml。 -->
+<Application xmlns:local="clr-namespace:Rixu"
+             x:Class="Rixu.App">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
+                <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
