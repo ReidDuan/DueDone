@@ -1,5 +1,13 @@
 # DueDone 更新记录
 
+## 1.25.1（2026-12-30）
+
+- **兼容性重签发布**：功能与 1.25.0 相同，`versionName 1.25.1` / `versionCode 28`。
+- APK 同时启用 **v1 JAR 签名 + v2 签名**，关闭 v3；签名证书不变（SHA-256 `25128AF7C4D074A731745C8FC8346687DFC7F1BB40F0BE6047D00B0B0929213C`）。
+- 已实测从 1.25.0（versionCode 27）保留数据覆盖安装成功；`apksigner verify --min-sdk-version 23 --print-certs` 显示 v1=true、v2=true、v3=false，`jarsigner -verify` 通过。
+- 领域自动化测试 81/81 通过；Android Release 编译 0 警告 0 错误；`zipalign -c 4` 通过。
+- 发布包：`DueDone-1.25.1-Release.apk`，30,135,477 字节，SHA-256 `0a50fef16f67829a4f531ed4c8f489e5530ac4fee5eded001e5fbd575067cbcd`。
+
 ## 1.25.0（2026-12-30）
 
 ### 新增

@@ -11,8 +11,9 @@
 
 		<ApplicationTitle>DueDone</ApplicationTitle>
 		<ApplicationId>com.codingwork.rixu</ApplicationId>
-		<ApplicationDisplayVersion>1.25.0</ApplicationDisplayVersion>
-		<ApplicationVersion>27</ApplicationVersion>
+		<!-- 1.25.1: clean rebuild with v1+v2+v3 APK signatures for broader installer/tool compatibility. -->
+		<ApplicationDisplayVersion>1.25.1</ApplicationDisplayVersion>
+		<ApplicationVersion>28</ApplicationVersion>
 		<Authors>Reid Duan</Authors>
 		<Company>Reid Duan</Company>
 		<Product>DueDone</Product>
