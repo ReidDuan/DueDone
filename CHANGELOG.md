@@ -1,14 +1,8 @@
 # DueDone 更新记录
 
-## 1.25.1（2026-12-30）
-
-- **兼容性重签发布**：功能与 1.25.0 相同，`versionName 1.25.1` / `versionCode 28`。
-- APK 同时启用 **v1 JAR 签名 + v2 签名**，关闭 v3；签名证书不变（SHA-256 `25128AF7C4D074A731745C8FC8346687DFC7F1BB40F0BE6047D00B0B0929213C`）。
-- 已实测从 1.25.0（versionCode 27）保留数据覆盖安装成功；`apksigner verify --min-sdk-version 23 --print-certs` 显示 v1=true、v2=true、v3=false，`jarsigner -verify` 通过。
-- 领域自动化测试 81/81 通过；Android Release 编译 0 警告 0 错误；`zipalign -c 4` 通过。
-- 发布包：`DueDone-1.25.1-Release.apk`，30,135,477 字节，SHA-256 `0a50fef16f67829a4f531ed4c8f489e5530ac4fee5eded001e5fbd575067cbcd`。
-
 ## 1.25.0（2026-12-30）
+
+> 当前 Release 资产为 **versionCode 28** 重打版本：版本名仍为 1.25.0，APK 使用 **v1 JAR 签名 + v2 签名**（关闭 v3），签名证书与之前版本相同；同时未来计划卡片新增折叠（同一天超过 3 次默认只显示前 3 次，可展开/收起）。
 
 ### 新增
 
@@ -16,6 +10,7 @@
 - **计划页三视图**：标题改为“计划”，顶部新增 **全部 / 日常任务 / 未来任务**。默认“全部”时未来计划优先显示在最上面，日常计划在下面；日常任务只显示普通日程，未来任务只显示未来事件 occurrence（含重复次数）。
 - **记录页日期面板**：点击月份栏选择年、月、日；年份可切换，1–12 月按钮，日期按当月实际天数生成（含闰年），支持多选；“本月全部”只看单月，“年度记录”看所选年份全年并分页加载。
 - **未来事件展示**：今日页先显示所选日期未来事件，再显示普通任务；冲突时标记“冲突时优先”并优先通知。未来事件列表与历史显示开始/结束时间、重复规则、设置/修改/删除时间；记录页未来事件区固定在页面底部。
+- **未来计划卡片折叠**：未来计划中同一天的未来事件超过 3 次时，默认只显示前 3 次，显示“展开全部 N 次”；展开后可“收起”，状态按日期保留。
 - **可安排范围**：从今天起至下个月最后一天，最多 62 天；手动备份同步跨月，自动月备份仍按自然月；批量复制到剩余天仍只限源日期所在月份。
 - **底部导航**：应用内居中的等宽四按钮导航栏（今日 / 计划 / 记录 / 设置）。
 
@@ -34,8 +29,9 @@
 ### 验证
 
 - 领域自动化测试：81/81 通过。
-- Android Release 编译：0 警告 0 错误；本地发布证书 v2/v3 验签通过，`zipalign -c 4` 通过。
-- 包名 `com.codingwork.rixu`，versionName 1.25.0 / versionCode 27，Android 7.0+（API 24–37）。
+- Android Release 编译：0 警告 0 错误；`apksigner verify --min-sdk-version 23` 显示 v1=true、v2=true、v3=false，`jarsigner -verify` 通过，`zipalign -c 4` 通过。
+- 包名 `com.codingwork.rixu`，当前 Release 资产为 versionName 1.25.0 / versionCode 28，Android 7.0+（API 24–37）。
+- 当前 APK：`DueDone-1.25.0-Release.apk`，30,135,477 字节，SHA-256 `e014d34b804fbb49bfaebd8299ec9e09a03c86b0d5d209b868ca08e7080dbd18`。
 - 安装包与 SHA-256 见 GitHub Releases 的 `v1.25.0` 资产及发布说明。
 
 ## 1.24.0

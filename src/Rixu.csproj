@@ -11,8 +11,8 @@
 
 		<ApplicationTitle>DueDone</ApplicationTitle>
 		<ApplicationId>com.codingwork.rixu</ApplicationId>
-		<!-- 1.25.1: clean rebuild with v1+v2+v3 APK signatures for broader installer/tool compatibility. -->
-		<ApplicationDisplayVersion>1.25.1</ApplicationDisplayVersion>
+		<!-- 1.25.0: versionCode 28 rebuild with v1+v2 APK signatures and future-plan card folding. -->
+		<ApplicationDisplayVersion>1.25.0</ApplicationDisplayVersion>
 		<ApplicationVersion>28</ApplicationVersion>
 		<Authors>Reid Duan</Authors>
 		<Company>Reid Duan</Company>
