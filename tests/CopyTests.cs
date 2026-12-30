@@ -308,7 +308,7 @@ internal static class CopyTests
 
     public static void CopyAll_OnlyFillsRemainingEmptyEditableDays_AndNeverCopiesFutureReminders()
     {
-        using var fixture = new ServiceFixture(TestTime.At(0, 8, 0)); // 2026-05-10, remaining May 10..31 = 22 days
+        using var fixture = new ServiceFixture(TestTime.At(0, 8, 0)); // 2026-05-10; bulk copy stays within May 10..31
         var service = fixture.Service;
         var source = service.Today;
         var existingDate = new DateOnly(2026, 5, 15);
@@ -320,10 +320,13 @@ internal static class CopyTests
 
         var copiedDays = Check.OkValue(service.CopyDayToRemainingEmptyDays(source));
         Check.Equal(20, copiedDays); // 22 remaining days minus source minus one non-empty day
-        for (var date = source; date <= service.HorizonEnd; date = date.AddDays(1))
+        var mayEnd = new DateOnly(2026, 5, 31);
+        for (var date = source; date <= mayEnd; date = date.AddDays(1))
         {
             Check.True(service.HasItems(date), $"Every remaining date should now have tasks: {date:yyyy-MM-dd}");
         }
+        Check.Null(service.GetDay(new DateOnly(2026, 6, 1)),
+            "Bulk copy to remaining days must stay in the source month even though next month is in the planning horizon.");
 
         Check.Equal("原本已有安排", service.GetDay(existingDate)!.Items.Single().Title);
         Check.Equal(existing.Id, service.GetDay(existingDate)!.Items.Single().Id);
@@ -389,7 +392,7 @@ internal static class CopyTests
 
     public static void CopyAll_OverwriteAfterConfirmation_ReplacesExistingTasksInAllRemainingDays()
     {
-        using var fixture = new ServiceFixture(TestTime.At(0, 8, 0)); // remaining May 10..31 = 22 days
+        using var fixture = new ServiceFixture(TestTime.At(0, 8, 0)); // 2026-05-10; bulk copy stays within May 10..31
         var service = fixture.Service;
         var source = service.Today;
         Check.OkValue(service.AddItem(source, "当天模板", new TimeOnly(10, 0)));
@@ -409,11 +412,14 @@ internal static class CopyTests
         // After the user confirms overwrite, all remaining editable days after source are replaced.
         var overwrittenDays = Check.OkValue(service.CopyDayToRemainingEmptyDays(source, overwriteExisting: true));
         Check.Equal(21, overwrittenDays); // May 11..31 inclusive
-        for (var date = source.AddDays(1); date <= service.HorizonEnd; date = date.AddDays(1))
+        var mayEnd = new DateOnly(2026, 5, 31);
+        for (var date = source.AddDays(1); date <= mayEnd; date = date.AddDays(1))
         {
             var titles = service.GetDay(date)!.Items.Select(item => item.Title).ToList();
             Check.SequenceEqual(new[] { "当天模板" }, titles, $"Remaining day should be overwritten: {date:yyyy-MM-dd}");
         }
+        Check.Null(service.GetDay(new DateOnly(2026, 6, 1)),
+            "Bulk copy to remaining days must not spill into next month.");
 
         Check.Equal(1, service.GetDay(may15)!.Items.Count);
         Check.Equal(1, service.GetDay(may16)!.Items.Count);

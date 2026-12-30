@@ -386,16 +386,18 @@ internal static class PlanAlertScheduler
         var hasPermission = ReminderScheduler.HasNotificationPermission(context);
         if (hasPermission)
         {
+            // Future events take priority when their reminder time overlaps a regular task:
+            // post their notification first, then task-time alerts and settlement notices.
+            foreach (var pending in pendingFuture)
+            {
+                SendFutureReminderNotification(context, pending);
+            }
             foreach (var pending in pendingItems)
             {
                 SendItemAlertNotification(context, today, pending);
             }
 
             SendSettlementNotifications(context, pendingReviews, today);
-            foreach (var pending in pendingFuture)
-            {
-                SendFutureReminderNotification(context, pending);
-            }
             foreach (var key in pendingReviewKeys.Concat(pendingEventKeys).Concat(pendingFutureKeys))
             {
                 state.Add(key);

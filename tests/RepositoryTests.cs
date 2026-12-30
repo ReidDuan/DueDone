@@ -51,11 +51,11 @@ internal static class RepositoryTests
         }
 
         var reloaded = fixture.ReloadService();
-        Check.Equal(22, reloaded.Data.Settings.PlanningHorizonDays);
+        Check.Equal(52, reloaded.Data.Settings.PlanningHorizonDays);
         Check.False(reloaded.Data.Settings.ReminderEnabled);
         Check.Equal("07:05", reloaded.Data.Settings.ReminderTime);
         Check.Equal("21:30", reloaded.Data.Settings.SettlementTime);
-        Check.Equal(new DateOnly(2026, 5, 31), reloaded.HorizonEnd);
+        Check.Equal(new DateOnly(2026, 6, 30), reloaded.HorizonEnd);
         Check.Equal(today.ToDateTime(new TimeOnly(21, 30)), reloaded.GetSettlementTime(today));
         var items = reloaded.GetDay(today)!.Items;
         Check.Equal(2, items.Count);
@@ -154,7 +154,7 @@ internal static class RepositoryTests
 
         repository.Load();
         Check.Equal(1, repository.Data.SchemaVersion);
-        Check.Equal(31, repository.Data.Settings.PlanningHorizonDays, "Horizon above 31 should be clamped.");
+        Check.Equal(62, repository.Data.Settings.PlanningHorizonDays, "Horizon above the two-month maximum should be clamped to 62.");
         Check.Equal(30, repository.Data.Settings.HistoryRetentionDays, "Retention is always normalized to 30.");
         Check.False(repository.Data.Settings.ReminderEnabled);
         Check.Equal("20:00", repository.Data.Settings.ReminderTime, "Invalid reminder times fall back to 20:00.");

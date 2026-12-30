@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- 运行维护注释：应用内底部页面切换栏：四个等宽按钮组成居中的窄栏，文字水平/垂直居中。 -->
+<ContentView
+    x:Class="Rixu.Controls.BottomNavBar"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="{StaticResource Surface}">
+
+    <Grid x:Name="RootGrid" RowDefinitions="Auto,Auto" BackgroundColor="{StaticResource Surface}" SafeAreaEdges="None">
+        <BoxView
+            Grid.Row="0"
+            HeightRequest="1"
+            Color="{StaticResource Border}" />
+        <Grid
+            Grid.Row="1"
+            ColumnDefinitions="*,*,*,*"
+            WidthRequest="320"
+            HorizontalOptions="Center"
+            Padding="0,2,0,0"
+            SafeAreaEdges="None">
+            <Button
+                x:Name="TodayButton"
+                Grid.Column="0"
+                Text="今日"
+                FontSize="15"
+                BackgroundColor="Transparent"
+                BorderWidth="0"
+                Padding="0"
+                CornerRadius="0"
+                HeightRequest="40"
+                MinimumHeightRequest="40"
+                MinimumWidthRequest="0"
+                SemanticProperties.Description="切换到今日页面"
+                Clicked="OnTodayClicked" />
+            <Button
+                x:Name="PlanButton"
+                Grid.Column="1"
+                Text="计划"
+                FontSize="15"
+                BackgroundColor="Transparent"
+                BorderWidth="0"
+                Padding="0"
+                CornerRadius="0"
+                HeightRequest="40"
+                MinimumHeightRequest="40"
+                MinimumWidthRequest="0"
+                SemanticProperties.Description="切换到计划页面"
+                Clicked="OnPlanClicked" />
+            <Button
+                x:Name="HistoryButton"
+                Grid.Column="2"
+                Text="记录"
+                FontSize="15"
+                BackgroundColor="Transparent"
+                BorderWidth="0"
+                Padding="0"
+                CornerRadius="0"
+                HeightRequest="40"
+                MinimumHeightRequest="40"
+                MinimumWidthRequest="0"
+                SemanticProperties.Description="切换到记录页面"
+                Clicked="OnHistoryClicked" />
+            <Button
+                x:Name="SettingsButton"
+                Grid.Column="3"
+                Text="设置"
+                FontSize="15"
+                BackgroundColor="Transparent"
+                BorderWidth="0"
+                Padding="0"
+                CornerRadius="0"
+                HeightRequest="40"
+                MinimumHeightRequest="40"
+                MinimumWidthRequest="0"
+                SemanticProperties.Description="切换到设置页面"
+                Clicked="OnSettingsClicked" />
+        </Grid>
+    </Grid>
+</ContentView>

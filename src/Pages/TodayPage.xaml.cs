@@ -2,6 +2,8 @@
 // DueDone / Rixu · 文件职责与维护注释
 // 运行维护说明（与 `运行维护说明.md` 配套）：
 // 「今日」页面控制器（应用最复杂页面）：维护 _selectedDate、当日事项/完成状态/结算卡片/进度摘要；
+// 顶部日期栏显示所选日期及对应天气（当天当前天气、未来日期用预报，超出范围隐藏）；
+// 选中日期先展示未来事件（冲突时标记优先），再展示普通时间安排与随时开始事项；
 // OnAppearing 初始化并刷新；RenderSignature 缓存避免定时器重复重建卡片；定时器只处理到期状态与通知；
 // 按钮事件负责日期切换、添加/编辑/勾选、批量文本、未来提醒、复制为下一天/复制到剩余天（含已有任务警告与确认覆盖）；
 // RefreshCopyButtons 控制“时间安排”上方四个操作按钮可见性；所有写操作经 AppServices.Run 并捕获存储错误。
@@ -76,6 +78,9 @@ public partial class TodayPage : ContentPage
         ClampSelectedDate();
         Refresh();
         EnsureTimer();
+        WeatherService.Initialize();
+        UpdateWeatherLabel(WeatherService.Current, _selectedDate);
+        _ = RefreshWeatherAsync();
         await TryPromptForNotificationsAsync();
     }
 
@@ -156,6 +161,8 @@ public partial class TodayPage : ContentPage
                 // rebuilding every card on each 10-second tick caused periodic stutter.
                 Refresh();
             }
+
+            _ = RefreshWeatherAsync();
         }
         catch (Exception ex)
         {
@@ -185,11 +192,12 @@ public partial class TodayPage : ContentPage
         var editable = planner.CanEdit(date);
         var finalized = planner.IsFinalized(date);
         var review = planner.GetReview(date);
+        var futureOccurrences = planner.GetFutureReminderOccurrences(date);
 
         // Most refreshes happen when returning to this tab or on a timer tick while nothing
         // changed. Building a small signature avoids rebuilding all cards and handlers in
         // that case, which keeps tab switches and scrolling smooth even with many items.
-        var signature = BuildRenderSignature(planner, date, today, items, editable, finalized);
+        var signature = BuildRenderSignature(planner, date, today, items, editable, finalized, futureOccurrences);
         RefreshNotificationBanner();
         if (string.Equals(signature, _lastRenderSignature, StringComparison.Ordinal))
         {
@@ -197,13 +205,10 @@ public partial class TodayPage : ContentPage
         }
         _lastRenderSignature = signature;
 
-        DayTitleLabel.Text = $"{date.Month}月{date.Day}日";
-        DayBadgeLabel.Text = UiKit.RelativeDayName(date, today);
-        DaySubLabel.Text = $"{UiKit.WeekdayZh(date.DayOfWeek)} · {date.Year}年";
-        HorizonBadgeLabel.Text = $"{planner.Data.Settings.PlanningHorizonDays} 天计划";
-
-        var offset = Math.Max(0, date.DayNumber - today.DayNumber);
-        RangeLabel.Text = $"可安排第 {offset + 1} / {planner.Data.Settings.PlanningHorizonDays} 天";
+        DayTitleLabel.Text = $"{date.Year}年{date.Month}月{date.Day}日";
+        DayBadgeLabel.Text = date == today ? "今日" : UiKit.RelativeDayName(date, today);
+        DaySubLabel.Text = $"· {UiKit.WeekdayZh(date.DayOfWeek)}";
+        UpdateWeatherLabel(WeatherService.Current, date);
         PrevButton.IsEnabled = date > today;
         PrevButton.Opacity = PrevButton.IsEnabled ? 1 : 0.35;
         NextButton.IsEnabled = date < planner.HorizonEnd;
@@ -212,6 +217,7 @@ public partial class TodayPage : ContentPage
         RefreshCopyButtons(date);
         RefreshSummary(date, items, finalized);
         RefreshFinalized(review);
+        RefreshFutureEvents(items, futureOccurrences);
 
         var scheduledItems = items.Where(item => item.HasTime).ToList();
         var anytimeItems = items.Where(item => !item.HasTime).ToList();
@@ -252,13 +258,47 @@ public partial class TodayPage : ContentPage
         BulkAddButton.IsVisible = editable;
     }
 
+    /// <summary>
+    /// 更新顶部天气标签：今天显示当前天气，其他日期只显示该日期的预报；
+    /// 超出接口预报范围或无缓存时不显示，避免把别的日期天气放到当前日期。
+    /// </summary>
+    private void UpdateWeatherLabel(WeatherSnapshot? snapshot, DateOnly date)
+    {
+        var weather = snapshot?.GetForDate(date, AppServices.Planner.Today);
+        var visible = weather is not null && !string.IsNullOrWhiteSpace(weather.DisplayText);
+        WeatherLabel.IsVisible = visible;
+        WeatherLabel.Text = visible ? weather!.DisplayText : string.Empty;
+        if (visible)
+        {
+            SemanticProperties.SetDescription(WeatherLabel, $"天气 {weather!.DisplayText}");
+        }
+    }
+
+    /// <summary>
+    /// 后台刷新天气并切回 UI 线程更新标签；天气只是辅助信息，失败时保留旧缓存且不影响日程。
+    /// </summary>
+    private async Task RefreshWeatherAsync()
+    {
+        try
+        {
+            var snapshot = await WeatherService.EnsureFreshAsync();
+            Dispatcher.Dispatch(() =>
+                UpdateWeatherLabel(snapshot, _selectedDate));
+        }
+        catch
+        {
+            // Weather is optional; keep any cached value and never disturb the planner.
+        }
+    }
+
     private string BuildRenderSignature(
         PlanService planner,
         DateOnly date,
         DateOnly today,
         IReadOnlyList<PlanItem> items,
         bool editable,
-        bool finalized)
+        bool finalized,
+        IReadOnlyList<FutureReminderOccurrence> futureOccurrences)
     {
         var signature = new StringBuilder(96 + items.Count * 56);
         signature.Append(date.DayNumber).Append('|').Append(today.DayNumber).Append('|')
@@ -279,7 +319,116 @@ public partial class TodayPage : ContentPage
             }
             signature.Append(';');
         }
+        // 未来事件也参与渲染签名：提醒标题、时间、次数或间隔变化时需要重建当天卡片。
+        signature.Append('|').Append('F').Append('=');
+        foreach (var occurrence in futureOccurrences)
+        {
+            signature.Append(occurrence.ReminderId).Append('~')
+                .Append(occurrence.Title).Append('~')
+                .Append(occurrence.At.Ticks).Append('~')
+                .Append(occurrence.Index).Append('~')
+                .Append(occurrence.RepeatCount).Append('~')
+                .Append(occurrence.IntervalMinutes).Append(';');
+        }
+
         return signature.ToString();
+    }
+
+    /// <summary>
+    /// 在普通时间安排之前渲染当天的未来事件，并标出与普通事项时段重叠的事件；
+    /// 提醒本身由独立的未来事件提醒入口维护，这里只负责展示与冲突提示。
+    /// </summary>
+    private void RefreshFutureEvents(IReadOnlyList<PlanItem> items, IReadOnlyList<FutureReminderOccurrence> occurrences)
+    {
+        FutureEventsSection.IsVisible = occurrences.Count > 0;
+        FutureEventsList.Children.Clear();
+        FutureEventsCountLabel.Text = $"{occurrences.Count} 条";
+        foreach (var occurrence in occurrences)
+        {
+            var conflict = HasTaskTimeConflict(items, occurrence.At);
+            FutureEventsList.Children.Add(BuildFutureEventCard(occurrence, conflict));
+        }
+    }
+
+    /// <summary>
+    /// 判断未来事件时刻是否落在普通事项的时间范围内：同时有开始和结束时按闭区间判断，
+    /// 只设了开始或只设了结束时仅在时刻恰好相等时视为冲突。
+    /// </summary>
+    private static bool HasTaskTimeConflict(IReadOnlyList<PlanItem> items, DateTime occurrenceAt)
+    {
+        var eventTime = TimeOnly.FromDateTime(occurrenceAt);
+        foreach (var item in items)
+        {
+            if (item is null)
+            {
+                continue;
+            }
+
+            var start = item.Start;
+            var end = item.LatestEnd;
+            if (start.HasValue && end.HasValue)
+            {
+                if (eventTime >= start.Value && eventTime <= end.Value)
+                {
+                    return true;
+                }
+            }
+            else if (start.HasValue && eventTime == start.Value)
+            {
+                return true;
+            }
+            else if (end.HasValue && eventTime == end.Value)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 构建未来事件卡片：重复提醒显示第几次及间隔；冲突时用暖色强调并说明优先通知。
+    /// </summary>
+    private View BuildFutureEventCard(FutureReminderOccurrence occurrence, bool conflict)
+    {
+        var content = new VerticalStackLayout { Spacing = 4 };
+        var header = new Grid
+        {
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto)
+            },
+            ColumnSpacing = 8
+        };
+        header.Add(UiKit.Text(occurrence.Title, 16, Palette.Ink, true), 0, 0);
+        header.Add(
+            conflict
+                ? UiKit.Pill("冲突时优先", Palette.WarmSoft, Palette.WarmText, 11)
+                : UiKit.Pill("未来事件", Palette.AccentSoft, Palette.AccentDark, 11),
+            1,
+            0);
+        content.Children.Add(header);
+        var repeat = occurrence.RepeatCount > 1
+            ? $"第 {occurrence.Index + 1} / {occurrence.RepeatCount} 次 · 每 {occurrence.IntervalMinutes} 分钟提醒"
+            : "仅提醒 1 次";
+        content.Children.Add(UiKit.Text($"{occurrence.At:HH:mm} 提醒 · {repeat}", 12, Palette.Muted));
+        if (conflict)
+        {
+            content.Children.Add(UiKit.Text("与当天安排的时段重叠：未来事件优先显示并优先通知。", 12, Palette.WarmText));
+        }
+
+        var card = UiKit.Card(
+            content,
+            new Thickness(14, 10),
+            conflict ? Palette.WarmSoft : Palette.Surface,
+            conflict ? Palette.Warm : Palette.Border,
+            18);
+        card.AutomationId = $"today_future_{occurrence.ReminderId}_{occurrence.Index}";
+        SemanticProperties.SetDescription(
+            card,
+            $"未来事件 {occurrence.Title}，{occurrence.At:yyyy年M月d日 HH:mm} 提醒，{repeat}，{(conflict ? "与安排时间冲突，优先" : "优先显示")}");
+        return card;
     }
 
     private void RefreshNotificationBanner()
@@ -330,12 +479,10 @@ public partial class TodayPage : ContentPage
         var scheduled = items.Count(item => item.HasTime);
         var anytime = total - scheduled;
         var overdueCount = CountOverdueDeadlines(date, items);
-        var horizon = AppServices.Planner.Data.Settings.PlanningHorizonDays;
-
         if (total == 0)
         {
             SummaryTitleLabel.Text = "这一天还没有安排";
-            SummaryDetailLabel.Text = $"当前可安排未来 {horizon} 天 · 给这一天定个轻松的节奏";
+            SummaryDetailLabel.Text = "给这一天定个轻松的节奏";
             SummaryPercentLabel.Text = "—";
             CompletionProgress.Progress = 0;
             return;
@@ -645,7 +792,8 @@ public partial class TodayPage : ContentPage
             start = planner.Today;
         }
 
-        for (var date = start; date <= planner.HorizonEnd; date = date.AddDays(1))
+        var monthEnd = new DateOnly(source.Year, source.Month, DateTime.DaysInMonth(source.Year, source.Month));
+        for (var date = start; date <= monthEnd; date = date.AddDays(1))
         {
             if (!planner.CanEdit(date))
             {

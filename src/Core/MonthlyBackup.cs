@@ -34,6 +34,17 @@ public sealed class MonthlyBackupDocument
     /// always carry this field (an empty dictionary means "no records" and restores an empty history).
     /// </summary>
     public Dictionary<string, DayReview>? Reviews { get; set; }
+    /// <summary>
+    /// Permanent archive snapshots. Manual backups carry all local history; automatic monthly
+    /// backups carry that calendar month's archived reviews. Null in older backups, which must
+    /// leave the existing permanent archive untouched.
+    /// </summary>
+    public Dictionary<string, DayReview>? HistoryReviews { get; set; }
+    /// <summary>
+    /// Future-event snapshots ever configured locally (active and deleted). Null in older
+    /// backups, which leave the existing future-event archive untouched.
+    /// </summary>
+    public List<FutureEventRecord>? FutureEventHistory { get; set; }
 }
 
 public sealed class MonthlyBackupPreview
@@ -51,6 +62,10 @@ public sealed class MonthlyBackupPreview
     public bool ReplacesFutureReminders { get; init; }
     public int ReviewCount { get; init; }
     public bool ReplacesReviews { get; init; }
+    public int HistoryReviewCount { get; init; }
+    public bool HasHistoryArchive { get; init; }
+    public int FutureEventHistoryCount { get; init; }
+    public bool HasFutureEventHistory { get; init; }
 }
 
 public sealed class MonthlyImportResult

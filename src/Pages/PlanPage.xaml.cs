@@ -1,9 +1,9 @@
 // ============================================================================
 // DueDone / Rixu · 文件职责与维护注释
-// 运行维护说明（与 `运行维护说明.md` 配套）：
-// 「计划」页面控制器：展示本月剩余可安排日期（数量/每日事项摘要/已安排/未安排状态），
-// 点击某日通过 AppServices.RequestedDate 跳到今日页对应日期；OnAppearing 刷新。
-// 维护要点：范围完全由 PlanService.HorizonEnd 决定，不要再按整月天数生成网格。
+// 「计划」页面控制器：顶部“全部 / 日常任务 / 未来任务”三个切换视图。
+// 全部：未来计划优先显示在最上面，日常计划显示在下面；日常任务只显示普通日程；
+// 未来任务只按日期列出今天及以后的未来事件（含重复次数），与普通日程分开显示。
+// 维护要点：日常任务范围由 PlanService.HorizonEnd 决定；未来事件用 GetFutureReminderOccurrencesFrom 展开。
 // ============================================================================
 using Rixu.Core;
 using Rixu.Services;
@@ -14,6 +14,15 @@ namespace Rixu.Pages;
 public partial class PlanPage : ContentPage
 {
     private string? _lastRenderSignature;
+    private PlanViewMode _viewMode = PlanViewMode.All;
+
+    /// <summary>计划页三种视图：全部（未来在上、日常在下）、仅日常任务、仅未来任务。</summary>
+    private enum PlanViewMode
+    {
+        All,
+        Daily,
+        Future
+    }
 
     public PlanPage()
     {
@@ -28,13 +37,24 @@ public partial class PlanPage : ContentPage
         Refresh();
     }
 
+    /// <summary>
+    /// 刷新当前视图：用签名缓存避免数据未变时重建卡片；根据视图模式切换顶部徽章、
+    /// 副标题与两个列表的可见性，并保证“全部”时未来计划节点排在日常计划之前。
+    /// </summary>
     private void Refresh()
     {
         var planner = AppServices.Planner;
         var today = planner.Today;
         var horizon = planner.Data.Settings.PlanningHorizonDays;
-        var signature = new StringBuilder(horizon * 20);
-        signature.Append(today.DayNumber).Append('|').Append(horizon).Append('|');
+        var horizonEnd = planner.HorizonEnd;
+        var allOccurrences = planner.GetFutureReminderOccurrencesFrom(today);
+        var occurrencesByDate = allOccurrences
+            .GroupBy(occurrence => DateOnly.FromDateTime(occurrence.At))
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<FutureReminderOccurrence>)group.ToList());
+
+        var signature = new StringBuilder(horizon * 24 + allOccurrences.Count * 24);
+        signature.Append(_viewMode switch { PlanViewMode.All => 'A', PlanViewMode.Daily => 'D', _ => 'F' }).Append('|')
+            .Append(today.DayNumber).Append('|').Append(horizon).Append('|');
         for (var offset = 0; offset < horizon; offset++)
         {
             var date = today.AddDays(offset);
@@ -45,35 +65,107 @@ public partial class PlanPage : ContentPage
                 .Append(items.Count(item => item.HasTime)).Append(':')
                 .Append(items.Count(item => item.IsCompleted)).Append(';');
         }
+
+        foreach (var occurrence in allOccurrences)
+        {
+            signature.Append('F').Append(occurrence.ReminderId).Append(':')
+                .Append(occurrence.At.Ticks).Append(':')
+                .Append(occurrence.Title).Append(':')
+                .Append(occurrence.Index).Append(':')
+                .Append(occurrence.RepeatCount).Append(';');
+        }
+
         var renderSignature = signature.ToString();
         if (string.Equals(renderSignature, _lastRenderSignature, StringComparison.Ordinal))
         {
             return;
         }
-        _lastRenderSignature = renderSignature;
-        HorizonBadgeLabel.Text = $"共 {horizon} 天";
-        PlanSubtitleLabel.Text = $"本月剩余可安排 {horizon} 天（含今天），计划只显示本月剩余日期。";
 
-        var planned = 0;
-        DaysList.Children.Clear();
-        for (var offset = 0; offset < horizon; offset++)
+        _lastRenderSignature = renderSignature;
+        UpdateTabButtonStyles();
+
+        var showFuture = _viewMode is PlanViewMode.All or PlanViewMode.Future;
+        var showDaily = _viewMode is PlanViewMode.All or PlanViewMode.Daily;
+        FutureTasksSection.IsVisible = showFuture;
+        DailySectionLabel.IsVisible = showDaily;
+        DailySummaryBorder.IsVisible = showDaily;
+        PlanHintLabel.IsVisible = showDaily;
+        DaysList.IsVisible = showDaily;
+
+        if (_viewMode == PlanViewMode.Future)
         {
-            var date = today.AddDays(offset);
-            var items = planner.GetItemsForDisplay(date);
-            var hasItems = items.Count > 0;
-            if (hasItems)
+            HorizonBadgeLabel.Text = $"共 {allOccurrences.Count} 条";
+            PlanSubtitleLabel.Text = $"今天及以后的未来事件，共 {allOccurrences.Count} 次提醒。";
+        }
+        else if (_viewMode == PlanViewMode.All)
+        {
+            HorizonBadgeLabel.Text = $"共 {horizon} 天";
+            PlanSubtitleLabel.Text = $"可安排 {horizon} 天（含今天）：今天起至 {horizonEnd:yyyy年M月d日}；未来计划优先显示在最上面，下面是日常计划。";
+        }
+        else
+        {
+            HorizonBadgeLabel.Text = $"共 {horizon} 天";
+            PlanSubtitleLabel.Text = $"可安排 {horizon} 天（含今天）：今天起至 {horizonEnd:yyyy年M月d日}，包含本月剩余和全部下月日期。";
+        }
+        PlanHintLabel.Text = "点选某一天，即可进入当日安排。";
+        FutureTasksCountLabel.Text = $"{allOccurrences.Count} 次提醒";
+
+        DaysList.Children.Clear();
+        if (showDaily)
+        {
+            var planned = 0;
+            for (var offset = 0; offset < horizon; offset++)
             {
-                planned++;
+                var date = today.AddDays(offset);
+                var items = planner.GetItemsForDisplay(date);
+                if (items.Count > 0)
+                {
+                    planned++;
+                }
+
+                DaysList.Children.Add(BuildDayRow(date, today, items, planner.IsFinalized(date)));
             }
 
-            DaysList.Children.Add(BuildDayRow(date, today, items, planner.IsFinalized(date)));
+            PlannedDaysLabel.Text = $"已安排 {planned} 天";
+            UnplannedDaysLabel.Text = $"待安排 {horizon - planned} 天";
         }
 
-        PlannedDaysLabel.Text = $"已安排 {planned} 天";
-        UnplannedDaysLabel.Text = $"待安排 {horizon - planned} 天";
+        FutureTasksList.Children.Clear();
+        if (showFuture)
+        {
+            var futureDates = occurrencesByDate.Keys.OrderBy(date => date).ToList();
+            FutureTasksEmptyLabel.IsVisible = futureDates.Count == 0;
+            foreach (var date in futureDates)
+            {
+                FutureTasksList.Children.Add(BuildFutureTaskRow(date, occurrencesByDate[date]));
+            }
+        }
     }
 
-    private View BuildDayRow(DateOnly date, DateOnly today, IReadOnlyList<PlanItem> items, bool finalized)
+    /// <summary>按当前视图给三个切换按钮设置选中/未选中配色。</summary>
+    private void UpdateTabButtonStyles()
+    {
+        Apply(all: _viewMode == PlanViewMode.All, button: AllTasksButton);
+        Apply(all: _viewMode == PlanViewMode.Daily, button: DailyTasksButton);
+        Apply(all: _viewMode == PlanViewMode.Future, button: FutureTasksButton);
+
+        static void Apply(bool all, Button button)
+        {
+            button.BackgroundColor = all ? Palette.Accent : Palette.Surface;
+            button.TextColor = all ? Colors.White : Palette.Ink;
+            button.BorderColor = all ? Palette.Accent : Palette.Border;
+        }
+    }
+
+    /// <summary>
+    /// 构建日常计划中的一天：日期、相对日名、事项统计与结算状态，点击跳到今日页对应日期。
+    /// 只处理普通日程（PlanItem），未来事件不会混排进这一天。
+    /// </summary>
+    private View BuildDayRow(
+        DateOnly date,
+        DateOnly today,
+        IReadOnlyList<PlanItem> items,
+        bool finalized)
     {
         var hasItems = items.Count > 0;
         var isToday = date == today;
@@ -146,8 +238,8 @@ public partial class PlanPage : ContentPage
         };
 
         var statusText = finalized ? "已结算" : hasItems ? $"{items.Count} 项" : "未安排";
-        var statusBackground = finalized ? Palette.AccentSoft : hasItems ? Palette.AccentSoft : Palette.WarmSoft;
-        var statusForeground = finalized ? Palette.AccentDark : hasItems ? Palette.AccentDark : Palette.WarmText;
+        var statusBackground = finalized || hasItems ? Palette.AccentSoft : Palette.WarmSoft;
+        var statusForeground = finalized || hasItems ? Palette.AccentDark : Palette.WarmText;
         var status = new Button
         {
             Text = statusText,
@@ -192,6 +284,61 @@ public partial class PlanPage : ContentPage
         tap.Tapped += async (_, _) => await OpenDateAsync(date);
         row.GestureRecognizers.Add(tap);
         return row;
+    }
+
+    /// <summary>
+    /// 构建未来计划中的一天：按时间列出当天所有未来事件 occurrence（含重复次数），
+    /// 数据来源于 GetFutureReminderOccurrencesFrom 的展开结果。
+    /// </summary>
+    private View BuildFutureTaskRow(DateOnly date, IReadOnlyList<FutureReminderOccurrence> occurrences)
+    {
+        var header = new Grid
+        {
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto)
+            },
+            ColumnSpacing = 8
+        };
+        header.Add(
+            UiKit.Text($"{date.Year}年{date.Month}月{date.Day}日 {UiKit.WeekdayZh(date.DayOfWeek)}", 16, Palette.Ink, true),
+            0,
+            0);
+        header.Add(UiKit.Pill("未来任务", Palette.WarmSoft, Palette.WarmText, 11), 1, 0);
+
+        var content = new VerticalStackLayout { Spacing = 6, Children = { header } };
+        foreach (var occurrence in occurrences)
+        {
+            var repeat = occurrence.RepeatCount > 1
+                ? $" · 第 {occurrence.Index + 1}/{occurrence.RepeatCount} 次"
+                : string.Empty;
+            content.Children.Add(UiKit.Text($"{occurrence.At:HH:mm} {occurrence.Title}{repeat}", 14, Palette.WarmText, true));
+        }
+
+        var card = UiKit.Card(content, new Thickness(14, 12), Palette.Surface, Palette.Border, 18);
+        card.AutomationId = $"plan_future_event_{date:yyyyMMdd}";
+        SemanticProperties.SetDescription(
+            card,
+            $"{date.Year}年{date.Month}月{date.Day}日，未来任务 {string.Join("、", occurrences.Select(occurrence => $"{occurrence.At:HH:mm} {occurrence.Title}"))}");
+        return card;
+    }
+
+    private void OnAllTasksClicked(object? sender, EventArgs e) => SetViewMode(PlanViewMode.All);
+    private void OnDailyTasksClicked(object? sender, EventArgs e) => SetViewMode(PlanViewMode.Daily);
+    private void OnFutureTasksClicked(object? sender, EventArgs e) => SetViewMode(PlanViewMode.Future);
+
+    /// <summary>切换计划页视图；视图变化时清空签名缓存以强制重绘。</summary>
+    private void SetViewMode(PlanViewMode mode)
+    {
+        if (_viewMode == mode)
+        {
+            return;
+        }
+
+        _viewMode = mode;
+        _lastRenderSignature = null;
+        Refresh();
     }
 
     private static async Task OpenDateAsync(DateOnly date)

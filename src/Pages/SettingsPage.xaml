@@ -4,10 +4,13 @@
     x:Class="Rixu.Pages.SettingsPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Rixu.Controls"
     Title="设置"
-    Shell.NavBarIsVisible="False">
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False">
 
-    <ScrollView>
+    <Grid RowDefinitions="*,Auto" SafeAreaEdges="Container,Container,Container,None">
+    <ScrollView Grid.Row="0">
         <VerticalStackLayout Padding="20,22,20,30" Spacing="14">
             <VerticalStackLayout Spacing="5">
                 <Label
@@ -54,7 +57,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                         <VerticalStackLayout Spacing="3">
                             <Label Text="可安排天数" FontSize="17" FontAttributes="Bold" />
-                            <Label Text="按本月剩余天数自动调整，包含今天" FontSize="12" TextColor="{StaticResource Muted}" />
+                            <Label Text="按今天起至下月最后一天自动调整（含今天，可跨月）" FontSize="12" TextColor="{StaticResource Muted}" />
                         </VerticalStackLayout>
                         <Label
                             x:Name="HorizonValueLabel"
@@ -154,7 +157,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                         <VerticalStackLayout Spacing="3">
                             <Label Text="备份与恢复" FontSize="17" FontAttributes="Bold" />
-                            <Label Text="手动可随时 · 自动每月最后一天 00:00 · 两套路径独立" FontSize="12" TextColor="{StaticResource Muted}" />
+                            <Label Text="手动可随时（含全部历史）· 自动每月最后一天 00:00（含当月历史与未来事件）· 两套路径独立" FontSize="12" TextColor="{StaticResource Muted}" />
                         </VerticalStackLayout>
                         <Label
                             x:Name="BackupMonthLabel"
@@ -241,7 +244,7 @@
                         TextColor="{StaticResource Muted}"
                         LineBreakMode="WordWrap" />
                     <Label
-                        Text="导入前会先显示日期范围预览并询问；确认后替换备份范围内仍可编辑的日期。新备份还包含最近记录快照：导入后会按备份替换“记录”页的总结和最近记录（旧备份没有记录字段则保持不变）。范围外/已结算日程和全局设置不变。手动备份文件名 DueDone-manual-…；自动备份 DueDone-auto-…。"
+                        Text="导入前会先显示日期范围预览并询问；确认后替换备份范围内仍可编辑的日期。新备份还包含永久历史档案与未来事件历史：手动备份含全部历史，自动月备份含该月完整历史；导入时按日期合并，较新的本地记录不会被覆盖。当前未来事件提醒仍按新备份替换（旧备份没有对应字段则保持不变）。范围外/已结算日程和全局设置不变。手动备份文件名 DueDone-manual-…；自动备份 DueDone-auto-…。"
                         FontSize="12"
                         TextColor="{StaticResource Muted}" />
                     </VerticalStackLayout>
@@ -405,4 +408,6 @@
             </VerticalStackLayout>
         </VerticalStackLayout>
     </ScrollView>
+    <controls:BottomNavBar Grid.Row="1" ActiveRoute="settings" />
+    </Grid>
 </ContentPage>

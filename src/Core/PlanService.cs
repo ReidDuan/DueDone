@@ -2,7 +2,7 @@
 // DueDone / Rixu · 文件职责与维护注释
 // 运行维护说明（与 `运行维护说明.md` 配套）：
 // 日程领域核心（partial 主文件）：持有 Repository、可注入时钟（测试用）、Today/HorizonEnd；
-// HorizonEnd 为本月最后一天（剩余天数窗口含今天）；负责日视图/可编辑判定、增删改勾选、每日结算与30天清理、
+// HorizonEnd 为下个月最后一天（可安排窗口含今天到月末，最多 62 天）；负责日视图/可编辑判定、增删改勾选、每日结算与30天清理、
 // 设置更新、复制（下一天/剩余天，覆盖需显式 overwriteExisting）、保存与错误 Result。
 // 维护要点：每次写操作先结算/校验再修改并 Repository.Save；已结算日锁定；页面只通过此服务改数据。
 // ============================================================================
@@ -31,17 +31,18 @@ public sealed partial class PlanService
 
     public DateOnly Today => DateOnly.FromDateTime(Now);
 
-    public DateOnly HorizonEnd => Today.AddDays(CurrentHorizonDays - 1);
+    public DateOnly HorizonEnd => EndOfNextMonth(Today);
 
     /// <summary>
-    /// Remaining days in the current calendar month, including today. On the last day
-    /// of a month the window is just that one day; it never spills into the next month.
+    /// Days from today through the last day of the next calendar month, including today.
+    /// At the end of a month this still includes the whole next month so plans can be
+    /// made ahead of the month boundary.
     /// </summary>
-    private int CurrentHorizonDays => DateTime.DaysInMonth(Today.Year, Today.Month) - Today.Day + 1;
+    private int CurrentHorizonDays => HorizonDaysFrom(Today);
 
     private bool SyncCurrentHorizonDays(DateTime now)
     {
-        var days = DateTime.DaysInMonth(now.Year, now.Month) - now.Day + 1;
+        var days = HorizonDaysFrom(DateOnly.FromDateTime(now));
         if (Data.Settings.PlanningHorizonDays == days)
         {
             return false;
@@ -50,6 +51,18 @@ public sealed partial class PlanService
         Data.Settings.PlanningHorizonDays = days;
         return true;
     }
+
+    private static DateOnly EndOfNextMonth(DateOnly date)
+    {
+        var nextMonth = new DateOnly(date.Year, date.Month, 1).AddMonths(1);
+        return new DateOnly(nextMonth.Year, nextMonth.Month, DateTime.DaysInMonth(nextMonth.Year, nextMonth.Month));
+    }
+
+    private static DateOnly EndOfMonth(DateOnly date) =>
+        new(date.Year, date.Month, DateTime.DaysInMonth(date.Year, date.Month));
+
+    private static int HorizonDaysFrom(DateOnly today) =>
+        EndOfNextMonth(today).DayNumber - today.DayNumber + 1;
 
     public static string DateKey(DateOnly date) =>
         date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -125,7 +138,7 @@ public sealed partial class PlanService
     public bool IsWithinPlanningRange(DateOnly date)
     {
         var today = Today;
-        return date >= today && date <= today.AddDays(CurrentHorizonDays - 1);
+        return date >= today && date <= HorizonEnd;
     }
 
     public bool CanEdit(DateOnly date) =>
@@ -150,9 +163,10 @@ public sealed partial class PlanService
             : TimeOnly.MinValue;
 
     /// <summary>
-    /// Settles every due, non-empty, not-yet-reviewed date and enforces the 30-day retention
-    /// window. Newly created reviews are returned in ascending date order. A save occurs once,
-    /// and only when this call changed data; calling again is therefore idempotent.
+    /// Settles every due, non-empty, not-yet-reviewed date and enforces the 30-day hot-cache
+    /// window in the main data file. Before a hot review is removed it is safely archived in
+    /// the permanent local history store. Newly created reviews are returned in ascending date
+    /// order; calling again is idempotent.
     /// </summary>
     public IReadOnlyList<DayReview> ProcessDueReviews()
     {
@@ -172,6 +186,107 @@ public sealed partial class PlanService
             }
         }
 
+        return result.AsReadOnly();
+    }
+
+    /// <summary>All permanently archived local reviews plus the 30-day hot cache, newest first.</summary>
+    public IReadOnlyList<DayReview> GetHistoryReviews()
+    {
+        var merged = new Dictionary<string, DayReview>(StringComparer.Ordinal);
+        foreach (var review in Repository.HistoryArchive.GetReviews())
+        {
+            if (!string.IsNullOrEmpty(review.Date))
+            {
+                merged[review.Date] = review;
+            }
+        }
+
+        foreach (var pair in Data.Reviews)
+        {
+            if (pair.Value is null)
+            {
+                continue;
+            }
+
+            if (!merged.TryGetValue(pair.Key, out var existing) || pair.Value.FinalizedAt >= existing.FinalizedAt)
+            {
+                merged[pair.Key] = PlannerRules.CloneReview(pair.Value);
+            }
+        }
+
+        return merged.Values
+            .OrderByDescending(review => review.Date, StringComparer.Ordinal)
+            .ToList()
+            .AsReadOnly();
+    }
+
+    /// <summary>
+    /// Every future-event reminder ever recorded locally, including active settings and archived
+    /// deleted settings. Active reminders come first ordered by next reminder time.
+    /// </summary>
+    public IReadOnlyList<FutureEventRecord> GetFutureEventHistory()
+    {
+        var records = Repository.HistoryArchive.GetFutureEvents()
+            .ToDictionary(record => record.Id, HistoryArchiveStore.CloneFutureEvent, StringComparer.Ordinal);
+        var now = new DateTimeOffset(Now);
+        foreach (var reminder in Data.FutureReminders)
+        {
+            if (reminder is null || string.IsNullOrWhiteSpace(reminder.Id))
+            {
+                continue;
+            }
+
+            if (records.TryGetValue(reminder.Id, out var existing))
+            {
+                existing.Title = reminder.Title;
+                existing.RemindAt = reminder.RemindAt;
+                existing.IntervalMinutes = reminder.IntervalMinutes;
+                existing.RepeatCount = reminder.RepeatCount;
+                existing.DeletedAt = null;
+            }
+            else if (!string.IsNullOrWhiteSpace(reminder.Title))
+            {
+                records[reminder.Id] = new FutureEventRecord
+                {
+                    Id = reminder.Id,
+                    Title = reminder.Title,
+                    RemindAt = reminder.RemindAt,
+                    IntervalMinutes = reminder.IntervalMinutes,
+                    RepeatCount = reminder.RepeatCount,
+                    RecordedAt = now,
+                    UpdatedAt = now,
+                    DeletedAt = null
+                };
+            }
+        }
+
+        var result = records.Values.ToList();
+        result.Sort((left, right) =>
+        {
+            if (left.IsDeleted != right.IsDeleted)
+            {
+                return left.IsDeleted ? 1 : -1;
+            }
+
+            if (!left.IsDeleted)
+            {
+                var byTime = left.RemindAt.CompareTo(right.RemindAt);
+                if (byTime != 0)
+                {
+                    return byTime;
+                }
+            }
+            else
+            {
+                var byDeleted = right.DeletedAt!.Value.CompareTo(left.DeletedAt!.Value);
+                if (byDeleted != 0)
+                {
+                    return byDeleted;
+                }
+            }
+
+            return string.Compare(left.Title, right.Title, StringComparison.Ordinal);
+        });
         return result.AsReadOnly();
     }
 
@@ -396,7 +511,9 @@ public sealed partial class PlanService
 
     /// <summary>
     /// Copies the source day's tasks into every remaining editable, unsettled day after
-    /// the source within [today, HorizonEnd]. By default existing non-empty days are
+    /// the source within the source's month (clamped to today when the source is past).
+    /// The planning horizon itself may extend through next month, but this bulk copy stays
+    /// scoped to one calendar month. By default existing non-empty days are
     /// skipped; with overwriteExisting=true (only after the UI's explicit confirmation)
     /// existing tasks in those target days are replaced. Finalized days are never changed.
     /// Future event reminders are global and never copied. Returns copied target-day count.
@@ -420,7 +537,8 @@ public sealed partial class PlanService
             start = today;
         }
 
-        for (var date = start; date <= HorizonEnd; date = date.AddDays(1))
+        var monthEnd = EndOfMonth(source);
+        for (var date = start; date <= monthEnd; date = date.AddDays(1))
         {
             if (date == source || !CanEdit(date) || (!overwriteExisting && HasItems(date)))
             {
@@ -488,8 +606,8 @@ public sealed partial class PlanService
     }
 
     /// <summary>
-    /// Clears every editable, unsettled date after the source through the end of the current
-    /// remaining-month window. Earlier dates, finalized/past dates, reviews and future event
+    /// Clears every editable, unsettled date after the source through the end of the source's
+    /// calendar month. Earlier dates, finalized/past dates, reviews and future event
     /// reminders are never changed. Used when an empty day's "复制到剩余天…" is confirmed as
     /// a clear operation. Returns the number of dates that actually had tasks removed.
     /// </summary>
@@ -505,7 +623,8 @@ public sealed partial class PlanService
         }
 
         var clearedDays = 0;
-        for (var date = start; date <= HorizonEnd; date = date.AddDays(1))
+        var monthEnd = EndOfMonth(source);
+        for (var date = start; date <= monthEnd; date = date.AddDays(1))
         {
             if (!CanEdit(date))
             {
@@ -615,9 +734,30 @@ public sealed partial class PlanService
 
         foreach (var key in Data.Reviews.Keys.ToList())
         {
-            if (!PlannerRules.TryParseDateKey(key, out var date) || date < cutoff ||
-                !Data.Reviews.TryGetValue(key, out var review) || review is null)
+            if (!Data.Reviews.TryGetValue(key, out var review) || review is null)
             {
+                changed |= Data.Reviews.Remove(key);
+                continue;
+            }
+
+            if (!PlannerRules.TryParseDateKey(key, out var date) || date < cutoff)
+            {
+                // Preserve every expired hot review in the permanent archive before it leaves
+                // the 30-day main-file cache. If the archive write fails, keep it in the hot
+                // cache so a later save can retry instead of silently losing history.
+                if (PlannerRules.TryParseDateKey(key, out var archiveDate) && archiveDate < cutoff)
+                {
+                    try
+                    {
+                        Repository.HistoryArchive.MergeReviews(new[] { review });
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Archive before cleanup failed for {key}: {ex}");
+                        continue;
+                    }
+                }
+
                 changed |= Data.Reviews.Remove(key);
             }
         }
@@ -709,7 +849,7 @@ public sealed partial class PlanService
             return "过去日期不可编辑。";
         }
 
-        var end = today.AddDays(CurrentHorizonDays - 1);
+        var end = EndOfNextMonth(today);
         if (date > end)
         {
             return $"日期 {DateKey(date)} 不在可安排范围内（{DateKey(today)} 至 {DateKey(end)}）。";

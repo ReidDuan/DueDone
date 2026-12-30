@@ -4,60 +4,14 @@
     x:Class="Rixu.Pages.TodayPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Rixu.Controls"
     Title="今日"
-    Shell.NavBarIsVisible="False">
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False">
 
-    <ScrollView x:Name="PageScroll">
+    <Grid RowDefinitions="*,Auto" SafeAreaEdges="Container,Container,Container,None">
+    <ScrollView x:Name="PageScroll" Grid.Row="0">
         <VerticalStackLayout Padding="20,22,20,28" Spacing="14">
-
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                <VerticalStackLayout Spacing="5">
-                    <Label
-                        x:Name="DayTitleLabel"
-                        Text="12月27日"
-                        FontSize="31"
-                        FontAttributes="Bold"
-                        SemanticProperties.HeadingLevel="Level1" />
-                    <HorizontalStackLayout Spacing="8">
-                        <Border
-                            x:Name="DayBadgeBorder"
-                            BackgroundColor="{StaticResource AccentSoft}"
-                            StrokeThickness="0"
-                            StrokeShape="RoundRectangle 10"
-                            Padding="10,4"
-                            VerticalOptions="Center">
-                            <Label
-                                x:Name="DayBadgeLabel"
-                                Text="今天"
-                                FontSize="12"
-                                FontAttributes="Bold"
-                                TextColor="{StaticResource AccentDark}" />
-                        </Border>
-                        <Label
-                            x:Name="DaySubLabel"
-                            Text="周日 · 2026年"
-                            FontSize="13"
-                            TextColor="{StaticResource Muted}"
-                            VerticalTextAlignment="Center" />
-                    </HorizontalStackLayout>
-                </VerticalStackLayout>
-
-                <Border
-                    Grid.Column="1"
-                    BackgroundColor="{StaticResource Surface}"
-                    Stroke="{StaticResource Border}"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 14"
-                    Padding="11,7"
-                    VerticalOptions="Start">
-                    <Label
-                        x:Name="HorizonBadgeLabel"
-                        Text="30 天计划"
-                        FontSize="12"
-                        FontAttributes="Bold"
-                        TextColor="{StaticResource AccentDark}" />
-                </Border>
-            </Grid>
 
             <Grid ColumnDefinitions="48,*,48" ColumnSpacing="8">
                 <Button
@@ -76,14 +30,41 @@
                     Stroke="{StaticResource Border}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
-                    Padding="10,8">
-                    <Label
-                        x:Name="RangeLabel"
-                        Text="可安排第 1 / 30 天"
-                        FontSize="13"
-                        TextColor="{StaticResource Muted}"
-                        HorizontalTextAlignment="Center"
-                        VerticalTextAlignment="Center" />
+                    Padding="10,7">
+                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                        <Label
+                            x:Name="DayTitleLabel"
+                            Text="2026年12月27日"
+                            FontSize="18"
+                            FontAttributes="Bold"
+                            TextColor="{StaticResource Ink}"
+                            HorizontalTextAlignment="Center"
+                            VerticalTextAlignment="Center"
+                            SemanticProperties.HeadingLevel="Level1" />
+                        <HorizontalStackLayout Spacing="3" HorizontalOptions="Center">
+                            <Label
+                                x:Name="DayBadgeLabel"
+                                Text="今日"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                TextColor="{StaticResource AccentDark}"
+                                VerticalTextAlignment="Center" />
+                            <Label
+                                x:Name="DaySubLabel"
+                                Text="· 周日"
+                                FontSize="12"
+                                TextColor="{StaticResource Muted}"
+                                VerticalTextAlignment="Center" />
+                            <Label
+                                x:Name="WeatherLabel"
+                                Text=""
+                                IsVisible="False"
+                                FontSize="12"
+                                TextColor="{StaticResource Muted}"
+                                VerticalTextAlignment="Center"
+                                Margin="5,0,0,0" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
                 </Border>
                 <Button
                     x:Name="NextButton"
@@ -228,6 +209,19 @@
                 </Grid>
             </VerticalStackLayout>
 
+            <VerticalStackLayout x:Name="FutureEventsSection" IsVisible="False" Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="未来事件" FontSize="18" FontAttributes="Bold" />
+                    <Label
+                        x:Name="FutureEventsCountLabel"
+                        Grid.Column="1"
+                        FontSize="12"
+                        TextColor="{StaticResource Muted}"
+                        VerticalTextAlignment="Center" />
+                </Grid>
+                <VerticalStackLayout x:Name="FutureEventsList" Spacing="10" />
+            </VerticalStackLayout>
+
             <VerticalStackLayout x:Name="TimedSection" Spacing="10">
                 <Grid ColumnDefinitions="*,Auto">
                     <Label Text="时间安排" FontSize="18" FontAttributes="Bold" />
@@ -309,4 +303,6 @@
                 Clicked="OnAddClicked" />
         </VerticalStackLayout>
     </ScrollView>
+    <controls:BottomNavBar Grid.Row="1" ActiveRoute="today" />
+    </Grid>
 </ContentPage>

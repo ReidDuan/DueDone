@@ -64,6 +64,20 @@ internal static class NewEndTimesAndFutureTests
         Check.Equal(30, first.IntervalMinutes);
         Check.Equal(3, first.RepeatCount);
         Check.Equal(1, service.GetFutureReminders().Count);
+        var may10Occurrences = service.GetFutureReminderOccurrences(new DateOnly(2026, 5, 10));
+        Check.Equal(3, may10Occurrences.Count);
+        Check.SequenceEqual(
+            new[]
+            {
+                new DateTime(2026, 5, 10, 9, 0, 0),
+                new DateTime(2026, 5, 10, 9, 30, 0),
+                new DateTime(2026, 5, 10, 10, 0, 0)
+            },
+            may10Occurrences.Select(occurrence => occurrence.At));
+        Check.Equal("吃药", may10Occurrences[0].Title);
+        Check.Equal(0, may10Occurrences[0].Index);
+        Check.Equal(3, may10Occurrences[0].RepeatCount);
+        Check.Equal(0, service.GetFutureReminderOccurrences(new DateOnly(2026, 5, 9)).Count);
 
         var reloaded = fixture.ReloadService();
         var persisted = Check.Single(reloaded.GetFutureReminders());
@@ -85,11 +99,18 @@ internal static class NewEndTimesAndFutureTests
         Check.Equal(new DateTime(2026, 5, 11, 10, 15, 0), updated.RemindAt);
         Check.Equal(45, updated.IntervalMinutes);
         Check.Equal(2, updated.RepeatCount);
+        Check.Equal(0, service.GetFutureReminderOccurrences(new DateOnly(2026, 5, 10)).Count);
+        var movedOccurrences = service.GetFutureReminderOccurrences(new DateOnly(2026, 5, 11));
+        Check.Equal(2, movedOccurrences.Count);
+        Check.Equal(new DateTime(2026, 5, 11, 10, 15, 0), movedOccurrences[0].At);
+        Check.Equal(new DateTime(2026, 5, 11, 11, 0, 0), movedOccurrences[1].At);
 
         var single = Check.OkValue(service.AddFutureReminder("单次", new DateTime(2026, 5, 12, 8, 0, 0), 0, 1));
         Check.Equal(2, service.GetFutureReminders().Count);
+        Check.Equal(3, service.GetFutureReminderOccurrencesFrom(new DateOnly(2026, 5, 11)).Count);
         Check.Ok(service.DeleteFutureReminder(single.Id));
         Check.Equal("复诊", Check.Single(service.GetFutureReminders()).Title);
+        Check.Equal(2, service.GetFutureReminderOccurrencesFrom(new DateOnly(2026, 5, 11)).Count);
         Check.Fails(service.DeleteFutureReminder(single.Id), "未找到");
     }
 

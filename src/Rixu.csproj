@@ -11,8 +11,8 @@
 
 		<ApplicationTitle>DueDone</ApplicationTitle>
 		<ApplicationId>com.codingwork.rixu</ApplicationId>
-		<ApplicationDisplayVersion>1.23.0</ApplicationDisplayVersion>
-		<ApplicationVersion>25</ApplicationVersion>
+		<ApplicationDisplayVersion>1.25.0</ApplicationDisplayVersion>
+		<ApplicationVersion>27</ApplicationVersion>
 		<Authors>Reid Duan</Authors>
 		<Company>Reid Duan</Company>
 		<Product>DueDone</Product>

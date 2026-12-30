@@ -11,23 +11,25 @@ internal static class BackupAndSettingsTests
         var today = service.Today;
         var may15 = new DateOnly(2026, 5, 15);
         var may31 = new DateOnly(2026, 5, 31);
-        var june1 = new DateOnly(2026, 6, 1); // next month is outside the remaining-month window
+        var june1 = new DateOnly(2026, 6, 1);
+        var june30 = new DateOnly(2026, 6, 30);
 
         Check.OkValue(service.AddItem(today, "已完成事项", new TimeOnly(9, 0), new TimeOnly(10, 0)));
         Check.Ok(service.ToggleItem(today, service.GetDay(today)!.Items.Single().Id));
         Check.OkValue(service.AddItem(may15, "未来期限事项", null, null, new[] { new TimeOnly(15, 0), new TimeOnly(11, 0) }));
         Check.OkValue(service.AddItem(may31, "随时开始"));
-        Check.Fails(service.AddItem(june1, "下月不在窗口"), "不在可安排范围");
+        Check.OkValue(service.AddItem(june1, "下月提前安排"));
+        Check.Fails(service.AddItem(june30.AddDays(1), "超出下月末窗口"), "不在可安排范围");
         Check.Ok(service.UpdateUiStyle(UiStyleIds.Cool));
         Check.Ok(service.UpdateBackupFolder("content://rixu.test/tree/backup"));
 
         var backup = Check.OkValue(service.CreateMonthlyBackup());
         Check.Equal("2026-05", backup.Month);
         Check.Equal("2026-05-10", backup.RangeStart);
-        Check.Equal("2026-05-31", backup.RangeEnd);
-        Check.Equal("2026-05-31", service.HorizonEnd.ToString("yyyy-MM-dd"));
-        Check.SequenceEqual(new[] { "2026-05-10", "2026-05-15", "2026-05-31" }, backup.Days.Keys.OrderBy(key => key));
-        Check.Equal(3, backup.Days.Values.Sum(day => day.Items.Count));
+        Check.Equal("2026-06-30", backup.RangeEnd);
+        Check.Equal("2026-06-30", service.HorizonEnd.ToString("yyyy-MM-dd"));
+        Check.SequenceEqual(new[] { "2026-05-10", "2026-05-15", "2026-05-31", "2026-06-01" }, backup.Days.Keys.OrderBy(key => key));
+        Check.Equal(4, backup.Days.Values.Sum(day => day.Items.Count));
         Check.Equal(new TimeOnly(9, 0), backup.Days["2026-05-10"].Items[0].Start);
         Check.Equal(new TimeOnly(10, 0), backup.Days["2026-05-10"].Items[0].End);
         Check.True(backup.Days["2026-05-10"].Items[0].IsCompleted);
@@ -43,8 +45,9 @@ internal static class BackupAndSettingsTests
         Check.Equal(backup.Month, parsed.Month);
         Check.Equal(backup.RangeStart, parsed.RangeStart);
         Check.Equal(backup.RangeEnd, parsed.RangeEnd);
-        Check.SequenceEqual(new[] { "2026-05-10", "2026-05-15", "2026-05-31" }, parsed.Days.Keys.OrderBy(key => key));
+        Check.SequenceEqual(new[] { "2026-05-10", "2026-05-15", "2026-05-31", "2026-06-01" }, parsed.Days.Keys.OrderBy(key => key));
         Check.Equal("未来期限事项", parsed.Days["2026-05-15"].Items[0].Title);
+        Check.Equal("下月提前安排", parsed.Days["2026-06-01"].Items[0].Title);
         Check.NotNull(parsed.Reviews);
         Check.Equal(0, parsed.Reviews!.Count);
     }
@@ -186,46 +189,54 @@ internal static class BackupAndSettingsTests
 
     public static void MonthlyBackup_Import_MatchesExactDatesInRemainingMonthWindow()
     {
-        using var fixture = new ServiceFixture(TestTime.At(0, 8, 0)); // 2026-05-10, remaining window ends 2026-05-31
+        using var fixture = new ServiceFixture(TestTime.At(0, 8, 0)); // 2026-05-10, manual window ends 2026-06-30
         var service = fixture.Service;
         var may10 = service.Today;
         var may20 = new DateOnly(2026, 5, 20);
         var may31 = new DateOnly(2026, 5, 31);
         var may21 = new DateOnly(2026, 5, 21);
+        var june1 = new DateOnly(2026, 6, 1);
+        var june2 = new DateOnly(2026, 6, 2);
 
         var a = Check.OkValue(service.AddItem(may10, "窗口首日"));
         var c = Check.OkValue(service.AddItem(may20, "窗口中段"));
         var b = Check.OkValue(service.AddItem(may31, "五月末日"));
+        Check.OkValue(service.AddItem(june1, "下月窗口日期"));
         var backup = Check.OkValue(service.CreateMonthlyBackup());
         Check.Equal("2026-05", backup.Month);
         Check.Equal("2026-05-10", backup.RangeStart);
-        Check.Equal("2026-05-31", backup.RangeEnd);
-        Check.SequenceEqual(new[] { "2026-05-10", "2026-05-20", "2026-05-31" }, backup.Days.Keys.OrderBy(key => key));
+        Check.Equal("2026-06-30", backup.RangeEnd);
+        Check.SequenceEqual(new[] { "2026-05-10", "2026-05-20", "2026-05-31", "2026-06-01" }, backup.Days.Keys.OrderBy(key => key));
 
         // Change data after taking the snapshot: remove May 20, alter May 31 and add
         // an editable May 21 date that was not in the backup. Dates are matched exactly.
         Check.Ok(service.DeleteItem(may20, c.Id));
         Check.Ok(service.UpdateItem(may31, b.Id, "已修改的五月末日", null, null));
         Check.OkValue(service.AddItem(may21, "备份中没有的五月二十一日"));
+        Check.OkValue(service.AddItem(june2, "备份中没有的六月二日"));
 
         var preview = Check.OkValue(service.InspectMonthlyBackup(backup));
         Check.Equal("2026-05-10", preview.RangeStart);
-        Check.Equal("2026-05-31", preview.RangeEnd);
-        Check.Equal(3, preview.BackupDayCount);
-        Check.Equal(3, preview.ImportableDayCount);
-        Check.Equal(3, preview.ImportableItemCount);
+        Check.Equal("2026-06-30", preview.RangeEnd);
+        Check.Equal(4, preview.BackupDayCount);
+        Check.Equal(4, preview.ImportableDayCount);
+        Check.Equal(4, preview.ImportableItemCount);
 
         var imported = Check.OkValue(service.ImportMonthlyBackup(backup));
-        Check.Equal(3, imported.ImportedDayCount);
-        Check.Equal(3, imported.ImportedItemCount);
+        Check.Equal(4, imported.ImportedDayCount);
+        Check.Equal(4, imported.ImportedItemCount);
         Check.Equal("窗口首日", service.GetDay(may10)!.Items.Single().Title);
         Check.Equal("窗口中段", service.GetDay(may20)!.Items.Single().Title);
         Check.Equal("五月末日", service.GetDay(may31)!.Items.Single().Title);
+        Check.Equal("下月窗口日期", service.GetDay(june1)!.Items.Single().Title);
         Check.Null(service.GetDay(may21), "Editable dates inside the saved window but missing from the backup must be cleared.");
+        Check.Null(service.GetDay(june2), "Next-month editable dates inside the saved window but missing from the backup must be cleared too.");
 
         var reloaded = fixture.ReloadService();
         Check.Equal("窗口中段", reloaded.GetDay(may20)!.Items.Single().Title);
+        Check.Equal("下月窗口日期", reloaded.GetDay(june1)!.Items.Single().Title);
         Check.Null(reloaded.GetDay(may21));
+        Check.Null(reloaded.GetDay(june2));
     }
 
     public static void Settings_UiStyle_AndBackupFolder_NormalizeAndPersist()
@@ -255,6 +266,8 @@ internal static class BackupAndSettingsTests
         using var fixture = new ServiceFixture(TestTime.At(0, 8, 0)); // 2026-05-10, remaining manual window ends May 31
         var service = fixture.Service;
         Check.OkValue(service.AddItem(service.Today, "五月十日安排"));
+        var june1 = new DateOnly(2026, 6, 1);
+        Check.OkValue(service.AddItem(june1, "六月预排"));
         // Simulate a retained earlier day of the same month (already past for the manual window).
         service.Data.Days["2026-05-01"] = new DayPlan
         {
@@ -279,9 +292,10 @@ internal static class BackupAndSettingsTests
             "Backup files never contain global settings/paths.");
 
         var manualBackup = Check.OkValue(service.CreateMonthlyBackup());
-        Check.SequenceEqual(new[] { "2026-05-10" }, manualBackup.Days.Keys.OrderBy(key => key));
+        Check.SequenceEqual(new[] { "2026-05-10", "2026-06-01" }, manualBackup.Days.Keys.OrderBy(key => key));
         Check.Equal("2026-05-10", manualBackup.RangeStart);
-        Check.Equal("2026-05-31", manualBackup.RangeEnd);
+        Check.Equal("2026-06-30", manualBackup.RangeEnd);
+        Check.Equal("六月预排", manualBackup.Days["2026-06-01"].Items.Single().Title);
     }
 
     public static void MonthlyBackup_IncludesRecentReviews_AndImportUpdatesRecordSummary()

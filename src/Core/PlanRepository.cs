@@ -23,10 +23,14 @@ public sealed class PlanRepository
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         FilePath = Path.GetFullPath(filePath);
+        HistoryArchive = new HistoryArchiveStore(
+            Path.Combine(Path.GetDirectoryName(FilePath) ?? ".", "history"));
         Data = CreateDefaultData();
     }
 
     public string FilePath { get; }
+    public HistoryArchiveStore HistoryArchive { get; }
+    public string? LastHistorySaveError { get; private set; }
 
     public PlannerData Data { get; private set; }
 
@@ -118,6 +122,20 @@ public sealed class PlanRepository
                     // Same as above: never mask the failure that caused the save to abort.
                 }
             }
+        }
+
+        // The main file is authoritative for active plans/reminders. Permanent history is
+        // archived after a successful main-file commit; failures must not break normal task
+        // saving because the hot copy remains in the main file for 30 days and can be retried.
+        try
+        {
+            HistoryArchive.SyncFromData(Data, DateTimeOffset.Now);
+            LastHistorySaveError = null;
+        }
+        catch (Exception ex)
+        {
+            LastHistorySaveError = ex.Message;
+            System.Diagnostics.Debug.WriteLine($"History archive save failed: {ex}");
         }
     }
 

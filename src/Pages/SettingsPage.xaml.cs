@@ -3,7 +3,7 @@
 // 运行维护说明（与 `运行维护说明.md` 配套）：
 // 「设置」页面控制器：LoadSettings 按签名缓存加载（命中缓存必须恢复 _loading=false，否则吞掉交互）；
 // 负责三套 UI 样式即时切换、每日结算/次日提醒时间与开关、通知权限与测试通知；
-// 「备份与恢复」默认折叠，控制手动/自动备份路径选择/重置、立即手动备份、本月剩余窗口预览、导入确认与结果提示。
+// 「备份与恢复」默认折叠，控制手动/自动备份路径选择/重置、立即手动备份、可安排窗口预览、导入确认与结果提示。
 // 维护要点：新增会影响显示的设置字段要加入 LoadSettings 缓存签名；备份路径与手动/自动命名不能混用。
 // ============================================================================
 using System.Globalization;
@@ -59,7 +59,8 @@ public partial class SettingsPage : ContentPage
         var horizonDays = planner.Data.Settings.PlanningHorizonDays;
         HorizonValueLabel.Text = $"{horizonDays} 天";
         var end = planner.HorizonEnd;
-        HorizonHintLabel.Text = $"{today.Year}年{today.Month}月剩余 {horizonDays} 天（含今天）；今天起至 {end.Month}月{end.Day}日 可安排。计划只显示本月剩余天数，不再排到下个月。";
+        // 可安排范围由 PlanService.HorizonEnd 统一决定：今天起至下个月最后一天。
+        HorizonHintLabel.Text = $"可安排 {horizonDays} 天（含今天）：今天起至 {end.Year}年{end.Month}月{end.Day}日，包含本月剩余和全部下月日期。";
 
         _uiStyle = UiStyleIds.Normalize(settings.UiStyle);
         UpdateUiStyleButtons();
@@ -416,11 +417,13 @@ public partial class SettingsPage : ContentPage
             var itemCount = document.Days.Values.Sum(day => day.Items.Count);
             var reminderCount = document.FutureReminders?.Count ?? 0;
             var reviewCount = document.Reviews?.Count ?? 0;
-            BackupStatusLabel.Text = $"上次备份：{DateTime.Now:HH:mm} · {dayCount} 天 / {itemCount} 项安排 / {reminderCount} 个未来提醒 / {reviewCount} 天记录";
+            var historyCount = document.HistoryReviews?.Count ?? reviewCount;
+            var futureHistoryCount = document.FutureEventHistory?.Count ?? 0;
+            BackupStatusLabel.Text = $"上次备份：{DateTime.Now:HH:mm} · {dayCount} 天 / {itemCount} 项安排 / {reminderCount} 个未来提醒 / {historyCount} 天历史";
             var location = AppServices.DescribeBackupFolder(folderUri);
             await DisplayAlertAsync(
                 "手动备份已完成",
-                $"已备份 {FormatRangeLabel(rangeStartKey, rangeEndKey)} 的可安排窗口，共 {dayCount} 天、{itemCount} 项安排、{reminderCount} 个未来事件提醒、{reviewCount} 天最近记录快照（不含全局设置）。\n\n保存位置：{location}\n文件名：{fileName}",
+                $"已备份 {FormatRangeLabel(rangeStartKey, rangeEndKey)} 的可安排窗口，共 {dayCount} 天、{itemCount} 项安排、{reminderCount} 个当前未来事件提醒、{historyCount} 天永久历史记录、{futureHistoryCount} 条未来事件历史（不含全局设置）。\n\n保存位置：{location}\n文件名：{fileName}",
                 "好");
         }
         catch (Exception ex)
@@ -539,9 +542,9 @@ public partial class SettingsPage : ContentPage
             string text;
             await using (var stream = await picked.OpenReadAsync())
             {
-                if (stream.Length > 8 * 1024 * 1024)
+                if (stream.Length > 128 * 1024 * 1024)
                 {
-                    await DisplayAlertAsync("无法导入", "备份文件过大（超过 8 MB），不像是DueDone备份。", "好");
+                    await DisplayAlertAsync("无法导入", "备份文件过大（超过 128 MB），请确认选择的是DueDone备份。", "好");
                     return;
                 }
 
@@ -569,9 +572,12 @@ public partial class SettingsPage : ContentPage
             var lockedNote = preview.LockedOrPastDayCount > 0
                 ? $"\n另有 {preview.LockedOrPastDayCount} 天已结算或已过去，这些日期不会被修改。"
                 : string.Empty;
-            var reviewNote = preview.ReplacesReviews
-                ? $"最近记录快照：{preview.ReviewCount} 天（导入后会按备份替换当前“记录”页的总结与最近记录列表）。"
-                : "这份旧备份不含最近记录快照，当前“记录”总结和记录列表保持不变。";
+            var reviewNote = preview.HasHistoryArchive
+                ? $"永久历史档案：{preview.HistoryReviewCount} 天（按日期合并，较新的本地记录会保留，不会覆盖较新记录）" +
+                  (preview.HasFutureEventHistory ? $"；未来事件历史：{preview.FutureEventHistoryCount} 条（合并保留）" : "") + "。"
+                : preview.ReplacesReviews
+                    ? $"旧版备份只含最近记录热数据：{preview.ReviewCount} 天（会更新最近记录，但不会删除永久历史档案）。"
+                    : "这份旧备份不含记录快照，当前永久历史与最近记录保持不变。";
             var confirmed = await DisplayAlertAsync(
                 "是否导入这份备份？",
                 $"备份日期范围：{rangeLabel}\n共 {preview.BackupDayCount} 天、{preview.BackupItemCount} 项安排（已完成 {preview.CompletedItemCount} 项）。\n\n将按绝对日期恢复 {preview.ImportableDayCount} 个可编辑日期、{preview.ImportableItemCount} 项安排；备份日期范围内、备份中没有的其他可编辑日期会被清空。\n备份范围外日期、已结算/过去日期的日程和全局设置保持不变。{lockedNote}\n{(preview.ReplacesFutureReminders ? $"未来事件提醒：{preview.FutureReminderCount} 个（按备份恢复并替换当前未来提醒）。" : "这份旧备份不含未来事件提醒，现有未来提醒保持不变。")}\n{reviewNote}\n\n只有点“确认导入”才会修改数据。",
@@ -598,9 +604,11 @@ public partial class SettingsPage : ContentPage
             var skippedNote = result.SkippedLockedDayCount > 0
                 ? $"\n{result.SkippedLockedDayCount} 天已结算或已过去，没有修改。"
                 : string.Empty;
-            var historyNote = preview.ReplacesReviews
-                ? $"\n“记录”页的最近记录和总结已按备份更新为 {preview.ReviewCount} 天。"
-                : "\n这份旧备份不含记录快照，“记录”页保持不变。";
+            var historyNote = preview.HasHistoryArchive
+                ? $"\n永久历史已按日期合并；当前共保留 {AppServices.Planner.GetHistoryReviews().Count} 天历史记录。"
+                : preview.ReplacesReviews
+                    ? $"\n旧版备份的最近记录热数据已载入，永久历史档案不会被删除。"
+                    : "\n这份旧备份不含记录快照，永久历史保持不变。";
             await DisplayAlertAsync("导入完成", $"已按日期恢复 {rangeLabel} 的 {result.ImportedDayCount} 天、{result.ImportedItemCount} 项安排。{skippedNote}{historyNote}", "好");
         }
         catch (Exception ex)

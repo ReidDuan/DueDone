@@ -36,7 +36,7 @@ internal static class RetentionTests
         Check.True(service.HasItems(future), "Cleanup must never remove future arrangements.");
         Check.Null(service.GetReview(future));
 
-        Check.Equal(22, service.Data.Settings.PlanningHorizonDays);
+        Check.Equal(52, service.Data.Settings.PlanningHorizonDays);
         Check.False(service.Data.Settings.ReminderEnabled);
         Check.Equal("07:05", service.Data.Settings.ReminderTime);
 

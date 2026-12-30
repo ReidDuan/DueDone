@@ -1,23 +1,25 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<!-- 运行维护注释：记录页界面：最近30天结算记录与空态。 -->
+<!-- 运行维护注释：记录页界面：固定搜索/筛选/月份导航 + 可点月份弹出年/月/日选择面板（按当月实际天数、可多选日期） + 永久历史按日/按月浏览、长列表折叠、未来事件历史。 -->
 <ContentPage
     x:Class="Rixu.Pages.HistoryPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Rixu.Controls"
     Title="记录"
-    Shell.NavBarIsVisible="False">
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False">
 
-    <ScrollView>
-        <VerticalStackLayout Padding="20,22,20,28" Spacing="14">
+    <Grid RowDefinitions="Auto,*,Auto" BackgroundColor="{StaticResource Bg}" SafeAreaEdges="Container,Container,Container,None">
+        <VerticalStackLayout Grid.Row="0" Padding="20,22,20,10" Spacing="10">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <VerticalStackLayout Spacing="5">
                     <Label
-                        Text="最近 30 天"
+                        Text="全部历史"
                         FontSize="31"
                         FontAttributes="Bold"
                         SemanticProperties.HeadingLevel="Level1" />
                     <Label
-                        Text="结算后的日子会留在这里，未完成的事不会被忘记。"
+                        Text="结算记录永久保存在本机；可按月、按日多选查看、搜索和按天展开。"
                         FontSize="13"
                         TextColor="{StaticResource Muted}" />
                 </VerticalStackLayout>
@@ -30,92 +32,431 @@
                     Padding="11,7"
                     VerticalOptions="Start">
                     <Label
-                        Text="仅存本机"
+                        Text="永久本机记录"
                         FontSize="12"
                         FontAttributes="Bold"
                         TextColor="{StaticResource AccentDark}" />
                 </Border>
             </Grid>
 
-            <Border
-                x:Name="HistorySummaryBorder"
-                IsVisible="False"
-                BackgroundColor="{StaticResource AccentSoft}"
-                Stroke="#BFD9CE"
-                StrokeThickness="1"
-                StrokeShape="RoundRectangle 20"
-                Padding="16,13">
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                    <VerticalStackLayout Spacing="2">
+            <SearchBar
+                x:Name="HistorySearchBar"
+                Placeholder="搜索历史事项或未来事件"
+                FontSize="15"
+                BackgroundColor="{StaticResource Surface}"
+                TextColor="{StaticResource Ink}"
+                PlaceholderColor="{StaticResource Muted}"
+                CancelButtonColor="{StaticResource Accent}"
+                HeightRequest="46"
+                TextChanged="OnHistorySearchTextChanged" />
+
+            <Grid x:Name="MonthNavigationGrid" ColumnDefinitions="48,*,48" ColumnSpacing="8">
+                <Button
+                    x:Name="PreviousMonthButton"
+                    Grid.Column="0"
+                    Text="‹"
+                    Style="{StaticResource IconButton}"
+                    BackgroundColor="{StaticResource Surface}"
+                    BorderColor="{StaticResource Border}"
+                    BorderWidth="1"
+                    SemanticProperties.Description="上一个月"
+                    Clicked="OnPreviousMonthClicked" />
+                <Grid Grid.Column="1">
+                    <Border
+                        BackgroundColor="{StaticResource Surface}"
+                        Stroke="{StaticResource Border}"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 14"
+                        Padding="10,6">
+                        <VerticalStackLayout Spacing="1" VerticalOptions="Center">
+                            <Label
+                                x:Name="MonthLabel"
+                                Text="2026年12月"
+                                FontSize="14"
+                                FontAttributes="Bold"
+                                TextColor="{StaticResource Ink}"
+                                HorizontalTextAlignment="Center"
+                                VerticalTextAlignment="Center" />
+                            <Label
+                                x:Name="MonthDaySummaryLabel"
+                                Text="全部日期 ▾"
+                                FontSize="11"
+                                TextColor="{StaticResource Muted}"
+                                HorizontalTextAlignment="Center"
+                                VerticalTextAlignment="Center" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Button
+                        x:Name="MonthSelectorButton"
+                        Text=""
+                        BackgroundColor="Transparent"
+                        BorderWidth="0"
+                        Padding="0"
+                        Clicked="OnMonthSelectorClicked"
+                        SemanticProperties.Description="选择要查看的日期" />
+                </Grid>
+                <Button
+                    x:Name="NextMonthButton"
+                    Grid.Column="2"
+                    Text="›"
+                    Style="{StaticResource IconButton}"
+                    BackgroundColor="{StaticResource Surface}"
+                    BorderColor="{StaticResource Border}"
+                    BorderWidth="1"
+                    SemanticProperties.Description="下一个月"
+                    Clicked="OnNextMonthClicked" />
+            </Grid>
+
+            <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                <HorizontalStackLayout Spacing="8">
+                    <Button
+                        x:Name="AllFilterButton"
+                        Text="全部"
+                        FontSize="13"
+                        FontAttributes="Bold"
+                        CornerRadius="18"
+                        HeightRequest="38"
+                        MinimumHeightRequest="38"
+                        Padding="14,0"
+                        BackgroundColor="{StaticResource Surface}"
+                        BorderColor="{StaticResource Border}"
+                        BorderWidth="1"
+                        TextColor="{StaticResource Ink}"
+                        Clicked="OnAllFilterClicked" />
+                    <Button
+                        x:Name="UnfinishedFilterButton"
+                        Text="有未完成"
+                        FontSize="13"
+                        FontAttributes="Bold"
+                        CornerRadius="18"
+                        HeightRequest="38"
+                        MinimumHeightRequest="38"
+                        Padding="14,0"
+                        BackgroundColor="{StaticResource Surface}"
+                        BorderColor="{StaticResource Border}"
+                        BorderWidth="1"
+                        TextColor="{StaticResource Ink}"
+                        Clicked="OnUnfinishedFilterClicked" />
+                    <Button
+                        x:Name="CompletedFilterButton"
+                        Text="全部完成"
+                        FontSize="13"
+                        FontAttributes="Bold"
+                        CornerRadius="18"
+                        HeightRequest="38"
+                        MinimumHeightRequest="38"
+                        Padding="14,0"
+                        BackgroundColor="{StaticResource Surface}"
+                        BorderColor="{StaticResource Border}"
+                        BorderWidth="1"
+                        TextColor="{StaticResource Ink}"
+                        Clicked="OnCompletedFilterClicked" />
+                    <Button
+                        x:Name="FutureFilterButton"
+                        Text="未来事件"
+                        FontSize="13"
+                        FontAttributes="Bold"
+                        CornerRadius="18"
+                        HeightRequest="38"
+                        MinimumHeightRequest="38"
+                        Padding="14,0"
+                        BackgroundColor="{StaticResource Surface}"
+                        BorderColor="{StaticResource Border}"
+                        BorderWidth="1"
+                        TextColor="{StaticResource Ink}"
+                        Clicked="OnFutureFilterClicked" />
+                </HorizontalStackLayout>
+            </ScrollView>
+
+            <Label
+                x:Name="ResultCountLabel"
+                FontSize="12"
+                FontAttributes="Bold"
+                TextColor="{StaticResource AccentDark}" />
+        </VerticalStackLayout>
+
+        <ScrollView Grid.Row="1" x:Name="HistoryScrollView">
+            <VerticalStackLayout Padding="20,6,20,28" Spacing="12">
+                <Border
+                    x:Name="HistorySummaryBorder"
+                    IsVisible="False"
+                    BackgroundColor="{StaticResource AccentSoft}"
+                    Stroke="#BFD9CE"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 20"
+                    Padding="16,13">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="2">
+                            <Label
+                                x:Name="SavedDaysLabel"
+                                Text="已保存 0 天"
+                                FontSize="18"
+                                FontAttributes="Bold"
+                                TextColor="{StaticResource AccentDark}" />
+                            <Label
+                                Text="全部历史，本机永久保存"
+                                FontSize="12"
+                                TextColor="{StaticResource AccentDark}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                            <Label
+                                x:Name="UnfinishedDaysLabel"
+                                Text="有未完成 0 天"
+                                FontSize="18"
+                                FontAttributes="Bold"
+                                TextColor="{StaticResource WarmText}" />
+                            <Label
+                                x:Name="UnfinishedTotalLabel"
+                                Text="共 0 项未完成"
+                                FontSize="12"
+                                TextColor="{StaticResource WarmText}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+                <Label
+                    x:Name="HistorySectionLabel"
+                    Text="每日记录"
+                    FontSize="18"
+                    FontAttributes="Bold"
+                    TextColor="{StaticResource Ink}" />
+
+                <VerticalStackLayout x:Name="HistoryList" Spacing="12" />
+
+                <Button
+                    x:Name="LoadMoreButton"
+                    IsVisible="False"
+                    Text="加载更多结果"
+                    Style="{StaticResource SmallSecondaryButton}"
+                    Clicked="OnLoadMoreClicked" />
+
+                <Border
+                    x:Name="EmptyHistoryBorder"
+                    Style="{StaticResource Card}"
+                    Padding="22,26">
+                    <VerticalStackLayout Spacing="10">
+                        <Border
+                            BackgroundColor="{StaticResource AccentSoft}"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 28"
+                            WidthRequest="56"
+                            HeightRequest="56"
+                            Padding="0"
+                            HorizontalOptions="Center">
+                            <Label
+                                Text="录"
+                                FontSize="23"
+                                FontAttributes="Bold"
+                                TextColor="{StaticResource AccentDark}"
+                                HorizontalTextAlignment="Center"
+                                VerticalTextAlignment="Center" />
+                        </Border>
                         <Label
-                            x:Name="SavedDaysLabel"
-                            Text="已保存 0 天"
-                            FontSize="18"
+                            x:Name="EmptyHistoryTitleLabel"
+                            Text="还没有结算记录"
+                            FontSize="20"
                             FontAttributes="Bold"
-                            TextColor="{StaticResource AccentDark}" />
+                            HorizontalTextAlignment="Center" />
                         <Label
-                            Text="到点后的安排会自动结算"
-                            FontSize="12"
-                            TextColor="{StaticResource AccentDark}" />
+                            x:Name="EmptyHistoryDetailLabel"
+                            Text="当某天到达设置的每日结算时间后，这里会永久记下当天的安排。"
+                            FontSize="14"
+                            TextColor="{StaticResource Muted}"
+                            HorizontalTextAlignment="Center" />
                     </VerticalStackLayout>
-                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                </Border>
+
+                <VerticalStackLayout x:Name="FutureEventsSection" IsVisible="False" Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                         <Label
-                            x:Name="UnfinishedDaysLabel"
-                            Text="有未完成 0 天"
+                            Text="未来事件记录"
                             FontSize="18"
                             FontAttributes="Bold"
-                            TextColor="{StaticResource WarmText}" />
+                            TextColor="{StaticResource Ink}" />
                         <Label
-                            x:Name="UnfinishedTotalLabel"
-                            Text="共 0 项未完成"
+                            x:Name="FutureEventsCountLabel"
+                            Grid.Column="1"
                             FontSize="12"
-                            TextColor="{StaticResource WarmText}" />
+                            TextColor="{StaticResource Muted}"
+                            VerticalTextAlignment="Center" />
+                    </Grid>
+                    <VerticalStackLayout x:Name="FutureEventsList" Spacing="8" />
+                    <Button
+                        x:Name="FutureEventsToggleButton"
+                        IsVisible="False"
+                        Text="展开全部"
+                        Style="{StaticResource SmallSecondaryButton}"
+                        Clicked="OnFutureEventsToggleClicked" />
+                </VerticalStackLayout>
+
+                <Label
+                    x:Name="RetentionNoteLabel"
+                    FontSize="12"
+                    TextColor="{StaticResource Subtle}"
+                    HorizontalTextAlignment="Center"
+                    Margin="6,2,6,0" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- 日期多选弹层：点月份栏打开；按当月实际天数生成日历，支持多选和“全部”。 -->
+        <Grid
+            x:Name="DayPickerOverlay"
+            Grid.RowSpan="2"
+            IsVisible="False"
+            ZIndex="20"
+            BackgroundColor="Transparent">
+            <BoxView BackgroundColor="#80000000">
+                <BoxView.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnDayPickerBackdropTapped" />
+                </BoxView.GestureRecognizers>
+            </BoxView>
+            <Border
+                x:Name="DayPickerSheet"
+                VerticalOptions="End"
+                Margin="12,0,12,12"
+                BackgroundColor="{StaticResource Surface}"
+                Stroke="{StaticResource Border}"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 24"
+                Padding="16,14,16,16">
+                <Grid RowDefinitions="*,Auto" RowSpacing="10">
+                    <ScrollView Grid.Row="0" VerticalScrollBarVisibility="Never">
+                        <VerticalStackLayout Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <VerticalStackLayout Spacing="2">
+                                    <Label
+                                        Text="选择日期"
+                                        FontSize="20"
+                                        FontAttributes="Bold"
+                                        SemanticProperties.HeadingLevel="Level2" />
+                                    <Label
+                                        x:Name="DayPickerMonthLabel"
+                                        Text="2026年12月 · 仅该月，可多选日期"
+                                        FontSize="12"
+                                        TextColor="{StaticResource Muted}" />
+                                </VerticalStackLayout>
+                                <Button
+                                    Grid.Column="1"
+                                    Text="取消"
+                                    Style="{StaticResource GhostButton}"
+                                    HeightRequest="40"
+                                    MinimumHeightRequest="40"
+                                    Padding="8,0"
+                                    Clicked="OnDayPickerCancelClicked" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="44,*,44" ColumnSpacing="8">
+                                <Button
+                                    x:Name="DayPickerPreviousYearButton"
+                                    Grid.Column="0"
+                                    Text="‹"
+                                    Style="{StaticResource GhostButton}"
+                                    FontSize="20"
+                                    WidthRequest="44"
+                                    HeightRequest="38"
+                                    MinimumHeightRequest="38"
+                                    MinimumWidthRequest="44"
+                                    Padding="0"
+                                    SemanticProperties.Description="上一年"
+                                    Clicked="OnDayPickerPreviousYearClicked" />
+                                <Label
+                                    x:Name="DayPickerYearLabel"
+                                    Grid.Column="1"
+                                    Text="2026年"
+                                    FontSize="16"
+                                    FontAttributes="Bold"
+                                    HorizontalTextAlignment="Center"
+                                    VerticalTextAlignment="Center" />
+                                <Button
+                                    x:Name="DayPickerNextYearButton"
+                                    Grid.Column="2"
+                                    Text="›"
+                                    Style="{StaticResource GhostButton}"
+                                    FontSize="20"
+                                    WidthRequest="44"
+                                    HeightRequest="38"
+                                    MinimumHeightRequest="38"
+                                    MinimumWidthRequest="44"
+                                    Padding="0"
+                                    SemanticProperties.Description="下一年"
+                                    Clicked="OnDayPickerNextYearClicked" />
+                            </Grid>
+
+                            <Grid
+                                x:Name="DayPickerMonthsGrid"
+                                ColumnSpacing="5"
+                                RowSpacing="6" />
+
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <Button
+                                    x:Name="DayPickerAllButton"
+                                    Grid.Column="0"
+                                    Text="本月全部"
+                                    Style="{StaticResource SecondaryButton}"
+                                    FontSize="13"
+                                    HeightRequest="42"
+                                    MinimumHeightRequest="42"
+                                    Padding="8,0"
+                                    Clicked="OnDayPickerAllClicked" />
+                                <Button
+                                    x:Name="DayPickerYearButton"
+                                    Grid.Column="1"
+                                    Text="年度记录"
+                                    Style="{StaticResource SecondaryButton}"
+                                    FontSize="13"
+                                    HeightRequest="42"
+                                    MinimumHeightRequest="42"
+                                    Padding="8,0"
+                                    Clicked="OnDayPickerYearClicked" />
+                            </Grid>
+                            <Label
+                                Text="本月全部：只显示所选月份全部日期；年度记录：显示所选年份 1–12 月全部记录。"
+                                FontSize="11"
+                                TextColor="{StaticResource Subtle}"
+                                HorizontalTextAlignment="Center" />
+
+                            <Grid ColumnDefinitions="*,*,*,*,*,*,*" ColumnSpacing="5">
+                                <Label Grid.Column="0" Text="日" FontSize="12" TextColor="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Column="1" Text="一" FontSize="12" TextColor="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Column="2" Text="二" FontSize="12" TextColor="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Column="3" Text="三" FontSize="12" TextColor="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Column="4" Text="四" FontSize="12" TextColor="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Column="5" Text="五" FontSize="12" TextColor="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+                                <Label Grid.Column="6" Text="六" FontSize="12" TextColor="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+                            </Grid>
+
+                            <Grid
+                                x:Name="DayPickerDaysGrid"
+                                ColumnSpacing="5"
+                                RowSpacing="5" />
+                        </VerticalStackLayout>
+                    </ScrollView>
+
+                    <VerticalStackLayout Grid.Row="1" Spacing="8">
+                        <Label
+                            x:Name="DayPickerSelectionLabel"
+                            Text="当前选择：本月全部日期（仅该月）· 点日期可多选"
+                            FontSize="12"
+                            TextColor="{StaticResource Muted}"
+                            HorizontalTextAlignment="Center" />
+
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <Button
+                                Grid.Column="0"
+                                Text="取消"
+                                Style="{StaticResource GhostButton}"
+                                Clicked="OnDayPickerCancelClicked" />
+                            <Button
+                                x:Name="DayPickerConfirmButton"
+                                Grid.Column="1"
+                                Text="确定（本月全部，仅该月）"
+                                Style="{StaticResource PrimaryButton}"
+                                Clicked="OnDayPickerConfirmClicked" />
+                        </Grid>
                     </VerticalStackLayout>
                 </Grid>
             </Border>
-
-            <VerticalStackLayout x:Name="HistoryList" Spacing="12" />
-
-            <Border
-                x:Name="EmptyHistoryBorder"
-                Style="{StaticResource Card}"
-                Padding="22,26">
-                <VerticalStackLayout Spacing="10">
-                    <Border
-                        BackgroundColor="{StaticResource AccentSoft}"
-                        StrokeThickness="0"
-                        StrokeShape="RoundRectangle 28"
-                        WidthRequest="56"
-                        HeightRequest="56"
-                        Padding="0"
-                        HorizontalOptions="Center">
-                        <Label
-                            Text="录"
-                            FontSize="23"
-                            FontAttributes="Bold"
-                            TextColor="{StaticResource AccentDark}"
-                            HorizontalTextAlignment="Center"
-                            VerticalTextAlignment="Center" />
-                    </Border>
-                    <Label
-                        Text="还没有结算记录"
-                        FontSize="20"
-                        FontAttributes="Bold"
-                        HorizontalTextAlignment="Center" />
-                    <Label
-                        Text="当某天到达设置的每日结算时间后，这里会记下当时还没完成的事项。"
-                        FontSize="14"
-                        TextColor="{StaticResource Muted}"
-                        HorizontalTextAlignment="Center" />
-                </VerticalStackLayout>
-            </Border>
-
-            <Label
-                x:Name="RetentionNoteLabel"
-                FontSize="12"
-                TextColor="{StaticResource Subtle}"
-                HorizontalTextAlignment="Center"
-                Margin="6,2,6,0" />
-        </VerticalStackLayout>
-    </ScrollView>
+        </Grid>
+        <controls:BottomNavBar Grid.Row="2" ActiveRoute="history" />
+    </Grid>
 </ContentPage>

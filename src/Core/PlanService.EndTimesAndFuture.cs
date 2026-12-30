@@ -182,6 +182,79 @@ public sealed partial class PlanService
             .ToList()
             .AsReadOnly();
 
+    /// <summary>
+    /// Expands active future-event reminders into concrete occurrences for the inclusive date
+    /// range. Repeating reminders contribute every occurrence that falls on those dates; the
+    /// result is ordered by time so the calendar and Today page can show events before tasks.
+    /// </summary>
+    public IReadOnlyList<FutureReminderOccurrence> GetFutureReminderOccurrences(DateOnly fromDate, DateOnly toDate)
+    {
+        if (toDate < fromDate)
+        {
+            return Array.Empty<FutureReminderOccurrence>();
+        }
+
+        var fromAt = fromDate.ToDateTime(TimeOnly.MinValue);
+        var toExclusive = toDate.DayNumber == DateOnly.MaxValue.DayNumber
+            ? DateTime.MaxValue
+            : toDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        return CollectFutureOccurrences(fromAt, toExclusive);
+    }
+
+    /// <summary>Occurrences for one date, used by the Today page and its conflict ordering.</summary>
+    public IReadOnlyList<FutureReminderOccurrence> GetFutureReminderOccurrences(DateOnly date) =>
+        GetFutureReminderOccurrences(date, date);
+
+    /// <summary>
+    /// All active future-event occurrences whose date is on or after <paramref name="fromDate"/>.
+    /// Plan page uses this to show event-only dates that are farther ahead than the editable window.
+    /// </summary>
+    public IReadOnlyList<FutureReminderOccurrence> GetFutureReminderOccurrencesFrom(DateOnly fromDate) =>
+        CollectFutureOccurrences(fromDate.ToDateTime(TimeOnly.MinValue), null);
+
+    private IReadOnlyList<FutureReminderOccurrence> CollectFutureOccurrences(DateTime fromAt, DateTime? toExclusive)
+    {
+        var result = new List<FutureReminderOccurrence>();
+        foreach (var reminder in Data.FutureReminders)
+        {
+            if (reminder is null || string.IsNullOrWhiteSpace(reminder.Title))
+            {
+                continue;
+            }
+
+            var repeatCount = Math.Max(1, reminder.RepeatCount);
+            for (var index = 0; index < repeatCount; index++)
+            {
+                var at = reminder.RemindAt.AddMinutes((long)Math.Max(0, reminder.IntervalMinutes) * index);
+                if (at < fromAt)
+                {
+                    continue;
+                }
+
+                if (toExclusive.HasValue && at >= toExclusive.Value)
+                {
+                    break;
+                }
+
+                result.Add(new FutureReminderOccurrence(
+                    reminder.Id,
+                    reminder.Title,
+                    at,
+                    index,
+                    reminder.RepeatCount,
+                    reminder.IntervalMinutes));
+            }
+        }
+
+        return result
+            .OrderBy(occurrence => occurrence.At)
+            .ThenBy(occurrence => occurrence.Title, StringComparer.Ordinal)
+            .ThenBy(occurrence => occurrence.ReminderId, StringComparer.Ordinal)
+            .ThenBy(occurrence => occurrence.Index)
+            .ToList()
+            .AsReadOnly();
+    }
+
     public OperationResult<FutureReminder> AddFutureReminder(string title, DateTime remindAt, int intervalMinutes, int repeatCount)
     {
         var now = Now;
@@ -237,6 +310,17 @@ public sealed partial class PlanService
         if (reminder is null)
         {
             return OperationResult.Fail("未找到这个未来事件提醒。");
+        }
+
+        // Keep the configured future event in permanent history before removing it from the
+        // active list; Repository.Save below then marks the archived record as deleted.
+        try
+        {
+            Repository.HistoryArchive.SyncFutureEvents(Data.FutureReminders, new DateTimeOffset(now));
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Future-event archive capture before delete failed: {ex}");
         }
 
         Data.FutureReminders.Remove(reminder);

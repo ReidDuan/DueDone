@@ -4,7 +4,7 @@
 // 领域模型与规范化工具：UiStyleIds 样式ID、PlannerSettings 全局设置、PlanItem 事项（含旧 End 兼容字段与
 // Deadlines 结束时间列表）、DayPlan、DayReview、FutureReminder、PlannerData；PlannerRules 负责输入清洗、
 // 时间/标题/ID/数量上限/排序去重、旧字段修复等不变量。纯数据类，不含 UI/平台依赖。
-// 维护要点：所有来自 JSON 或 UI 的字段先经 Normalize/校验；Horizon 合法范围现为 1..31。
+// 维护要点：所有来自 JSON 或 UI 的字段先经 Normalize/校验；Horizon 合法范围现为 1..62。
 // ============================================================================
 using System.Globalization;
 using System.Text.Json.Serialization;
@@ -107,6 +107,15 @@ public sealed class FutureReminder
     public int RepeatCount { get; set; } = 1;
 }
 
+/// <summary>One concrete occurrence produced by a future-event reminder (expanded from its repeat rule).</summary>
+public sealed record FutureReminderOccurrence(
+    string ReminderId,
+    string Title,
+    DateTime At,
+    int Index,
+    int RepeatCount,
+    int IntervalMinutes);
+
 public sealed class ReviewItem
 {
     public string Title { get; set; } = "";
@@ -174,7 +183,7 @@ public sealed class OperationResult<T> : OperationResult
 internal static class PlannerRules
 {
     internal const int MinPlanningHorizonDays = 1;
-    internal const int MaxPlanningHorizonDays = 31;
+    internal const int MaxPlanningHorizonDays = 62;
     internal const int HistoryRetentionDays = 30;
     internal const string DefaultReminderTime = "20:00";
     internal const string DefaultSettlementTime = "00:00";

@@ -173,6 +173,7 @@ public static class ThemeService
                 controller.AppearanceLightStatusBars = !lightIcons;
                 controller.AppearanceLightNavigationBars = !lightIcons;
             }
+
         }
         catch (Exception ex)
         {

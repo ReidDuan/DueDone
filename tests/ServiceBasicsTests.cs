@@ -9,12 +9,12 @@ internal static class ServiceBasicsTests
         using var fixture = new ServiceFixture(TestTime.At(0, 8, 0));
         var service = fixture.Service;
         var today = new DateOnly(2026, 5, 10);
-        var horizonEnd = new DateOnly(2026, 5, 31);
+        var horizonEnd = new DateOnly(2026, 6, 30);
 
         Check.Equal(fixture.Clock.Value, service.Now);
         Check.Equal(today, service.Today);
         Check.Equal(horizonEnd, service.HorizonEnd);
-        Check.Equal(22, service.Data.Settings.PlanningHorizonDays);
+        Check.Equal(52, service.Data.Settings.PlanningHorizonDays);
         Check.Equal(30, service.Data.Settings.HistoryRetentionDays);
         Check.True(service.Data.Settings.ReminderEnabled);
         Check.Equal("20:00", service.Data.Settings.ReminderTime);
@@ -23,6 +23,7 @@ internal static class ServiceBasicsTests
         Check.Equal(0, service.Data.Reviews.Count);
 
         Check.True(service.IsWithinPlanningRange(today));
+        Check.True(service.IsWithinPlanningRange(new DateOnly(2026, 6, 1)));
         Check.True(service.IsWithinPlanningRange(horizonEnd));
         Check.False(service.IsWithinPlanningRange(today.AddDays(-1)));
         Check.False(service.IsWithinPlanningRange(horizonEnd.AddDays(1)));

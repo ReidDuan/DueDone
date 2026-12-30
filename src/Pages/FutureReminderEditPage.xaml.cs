@@ -92,6 +92,20 @@ public partial class FutureReminderEditPage : ContentPage
             return;
         }
 
+        // 日 Picker 变化时必须先用新选中值更新 _day，再刷新时间摘要；
+        // 否则会继续用旧 _day 重建列表，导致刚选的日期立刻被重置回原值。
+        // 年/月变化仍走下面的路径：保留当前日并按当月实际天数自动校正。
+        if (ReferenceEquals(sender, DayPicker))
+        {
+            if (DayPicker.SelectedIndex >= 0)
+            {
+                _day = Math.Clamp(DayPicker.SelectedIndex + 1, 1, DateTime.DaysInMonth(_year, _month));
+            }
+
+            UpdateTimeHint();
+            return;
+        }
+
         if (YearPicker.SelectedIndex >= 0 && YearPicker.SelectedIndex < _years.Count)
         {
             _year = _years[YearPicker.SelectedIndex];

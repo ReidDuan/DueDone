@@ -1,18 +1,21 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<!-- 运行维护注释：计划页界面：仅展示本月剩余日期及每日事项摘要。 -->
+<!-- 运行维护注释：计划页界面：标题“计划”，全部/日常任务/未来任务三个切换按钮；全部时未来计划优先显示在最上面。 -->
 <ContentPage
     x:Class="Rixu.Pages.PlanPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Rixu.Controls"
     Title="计划"
-    Shell.NavBarIsVisible="False">
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False">
 
-    <ScrollView>
+    <Grid RowDefinitions="*,Auto" SafeAreaEdges="Container,Container,Container,None">
+    <ScrollView Grid.Row="0">
         <VerticalStackLayout Padding="20,22,20,28" Spacing="14">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <VerticalStackLayout Spacing="5">
                     <Label
-                        Text="未来计划"
+                        Text="计划"
                         FontSize="31"
                         FontAttributes="Bold"
                         SemanticProperties.HeadingLevel="Level1" />
@@ -37,7 +40,95 @@
                 </Border>
             </Grid>
 
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                <Button
+                    x:Name="AllTasksButton"
+                    Grid.Column="0"
+                    Text="全部"
+                    FontSize="13"
+                    FontAttributes="Bold"
+                    CornerRadius="18"
+                    HeightRequest="42"
+                    MinimumHeightRequest="42"
+                    Padding="6,0"
+                    BackgroundColor="{StaticResource Surface}"
+                    BorderColor="{StaticResource Border}"
+                    BorderWidth="1"
+                    TextColor="{StaticResource Ink}"
+                    SemanticProperties.Description="显示全部计划和日常计划"
+                    Clicked="OnAllTasksClicked" />
+                <Button
+                    x:Name="DailyTasksButton"
+                    Grid.Column="1"
+                    Text="日常任务"
+                    FontSize="13"
+                    FontAttributes="Bold"
+                    CornerRadius="18"
+                    HeightRequest="42"
+                    MinimumHeightRequest="42"
+                    Padding="6,0"
+                    BackgroundColor="{StaticResource Surface}"
+                    BorderColor="{StaticResource Border}"
+                    BorderWidth="1"
+                    TextColor="{StaticResource Ink}"
+                    SemanticProperties.Description="查看日常任务"
+                    Clicked="OnDailyTasksClicked" />
+                <Button
+                    x:Name="FutureTasksButton"
+                    Grid.Column="2"
+                    Text="未来任务"
+                    FontSize="13"
+                    FontAttributes="Bold"
+                    CornerRadius="18"
+                    HeightRequest="42"
+                    MinimumHeightRequest="42"
+                    Padding="6,0"
+                    BackgroundColor="{StaticResource Surface}"
+                    BorderColor="{StaticResource Border}"
+                    BorderWidth="1"
+                    TextColor="{StaticResource Ink}"
+                    SemanticProperties.Description="查看未来任务"
+                    Clicked="OnFutureTasksClicked" />
+            </Grid>
+
+            <!-- 未来计划优先：在“全部”视图里排在日常计划前面。 -->
+            <VerticalStackLayout x:Name="FutureTasksSection" IsVisible="True" Spacing="10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label
+                        Text="未来计划"
+                        FontSize="18"
+                        FontAttributes="Bold"
+                        TextColor="{StaticResource Ink}" />
+                    <Label
+                        x:Name="FutureTasksCountLabel"
+                        Grid.Column="1"
+                        FontSize="12"
+                        TextColor="{StaticResource Muted}"
+                        VerticalTextAlignment="Center" />
+                </Grid>
+                <Label
+                    x:Name="FutureTasksEmptyLabel"
+                    Text="还没有未来任务。请到今日页“未来事件提醒…”中新建。"
+                    FontSize="14"
+                    TextColor="{StaticResource Muted}"
+                    HorizontalTextAlignment="Center"
+                    Margin="0,10,0,4" />
+                <Label
+                    Text="按日期列出未来事件；要修改或删除，请到今日页“未来事件提醒…”。"
+                    FontSize="12"
+                    TextColor="{StaticResource Subtle}" />
+                <VerticalStackLayout x:Name="FutureTasksList" Spacing="10" />
+            </VerticalStackLayout>
+
+            <Label
+                x:Name="DailySectionLabel"
+                Text="日常计划"
+                FontSize="18"
+                FontAttributes="Bold"
+                TextColor="{StaticResource Ink}" />
+
             <Border
+                x:Name="DailySummaryBorder"
                 BackgroundColor="{StaticResource AccentSoft}"
                 Stroke="#BFD9CE"
                 StrokeThickness="1"
@@ -72,6 +163,7 @@
             </Border>
 
             <Label
+                x:Name="PlanHintLabel"
                 Text="点选某一天，即可进入当日安排。"
                 FontSize="13"
                 TextColor="{StaticResource Muted}"
@@ -80,4 +172,6 @@
             <VerticalStackLayout x:Name="DaysList" Spacing="10" />
         </VerticalStackLayout>
     </ScrollView>
+    <controls:BottomNavBar Grid.Row="1" ActiveRoute="plan" />
+    </Grid>
 </ContentPage>

@@ -56,6 +56,8 @@ public sealed partial class PlanService
                 ExportedAt = new DateTimeOffset(now),
                 Days = days,
                 Reviews = CloneReviewsForBackup(),
+                HistoryReviews = CloneHistoryForBackup(),
+                FutureEventHistory = CloneFutureEventHistoryForBackup(),
                 FutureReminders = Data.FutureReminders
                     .Where(reminder => reminder is not null)
                     .Select(CloneFutureReminder)
@@ -107,6 +109,8 @@ public sealed partial class PlanService
                 ExportedAt = new DateTimeOffset(now),
                 Days = days,
                 Reviews = CloneReviewsForBackup(),
+                HistoryReviews = CloneHistoryForBackup(monthStart),
+                FutureEventHistory = CloneFutureEventHistoryForBackup(),
                 FutureReminders = Data.FutureReminders
                     .Where(reminder => reminder is not null)
                     .Select(CloneFutureReminder)
@@ -142,6 +146,20 @@ public sealed partial class PlanService
         {
             return OperationResult<MonthlyBackupPreview>.Fail(reviewError);
         }
+        var historyReviews = backup?.HistoryReviews is null
+            ? new Dictionary<string, DayReview>(StringComparer.Ordinal)
+            : PlannerRules.NormalizeReviews(backup.HistoryReviews);
+        var futureHistoryCount = 0;
+        if (backup?.FutureEventHistory is not null)
+        {
+            foreach (var source in backup.FutureEventHistory)
+            {
+                if (HistoryArchiveStore.NormalizeFutureEvent(source, DateTimeOffset.UtcNow) is not null)
+                {
+                    futureHistoryCount++;
+                }
+            }
+        }
 
         var backupDayCount = normalizedDays.Count;
         var backupItemCount = normalizedDays.Values.Sum(day => day.Items.Count);
@@ -166,7 +184,11 @@ public sealed partial class PlanService
             FutureReminderCount = backupReminderCount,
             ReplacesFutureReminders = backup!.FutureReminders is not null,
             ReviewCount = normalizedReviews.Count,
-            ReplacesReviews = backup.Reviews is not null
+            ReplacesReviews = backup.Reviews is not null,
+            HistoryReviewCount = historyReviews.Count,
+            HasHistoryArchive = backup.HistoryReviews is not null,
+            FutureEventHistoryCount = futureHistoryCount,
+            HasFutureEventHistory = backup.FutureEventHistory is not null
         });
     }
 
@@ -196,6 +218,22 @@ public sealed partial class PlanService
             if (reviewError is not null)
             {
                 return OperationResult<MonthlyImportResult>.Fail(reviewError);
+            }
+            var backupHistoryReviews = backup!.HistoryReviews is null
+                ? new Dictionary<string, DayReview>(StringComparer.Ordinal)
+                : PlannerRules.NormalizeReviews(backup.HistoryReviews);
+            var backupFutureHistory = new List<FutureEventRecord>();
+            if (backup.FutureEventHistory is not null)
+            {
+                var seenHistoryIds = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var source in backup.FutureEventHistory)
+                {
+                    var normalized = HistoryArchiveStore.NormalizeFutureEvent(source, DateTimeOffset.UtcNow);
+                    if (normalized is not null && seenHistoryIds.Add(normalized.Id))
+                    {
+                        backupFutureHistory.Add(normalized);
+                    }
+                }
             }
 
             var skipped = 0;
@@ -245,6 +283,19 @@ public sealed partial class PlanService
             if (backup.Reviews is not null)
             {
                 Data.Reviews = backupReviews;
+            }
+
+            // Permanent history is merged by date (never deleting newer local records).
+            // Automatic monthly backups contain only that month's archive; manual backups
+            // contain all history. Older backups without these fields leave the archive intact.
+            if (backup.HistoryReviews is not null)
+            {
+                Repository.HistoryArchive.MergeReviews(backupHistoryReviews.Values);
+            }
+
+            if (backup.FutureEventHistory is not null)
+            {
+                Repository.HistoryArchive.MergeFutureEvents(backupFutureHistory);
             }
 
             Repository.Save();
@@ -331,6 +382,30 @@ public sealed partial class PlanService
         count = reminders.Count;
         return null;
     }
+
+    private Dictionary<string, DayReview> CloneHistoryForBackup(DateOnly? monthStart = null)
+    {
+        var result = new Dictionary<string, DayReview>(StringComparer.Ordinal);
+        foreach (var review in GetHistoryReviews().OrderBy(review => review.Date, StringComparer.Ordinal))
+        {
+            if (!PlannerRules.TryParseDateKey(review.Date, out var date))
+            {
+                continue;
+            }
+
+            if (monthStart is DateOnly first && (date.Year != first.Year || date.Month != first.Month))
+            {
+                continue;
+            }
+
+            result[review.Date] = PlannerRules.CloneReview(review);
+        }
+
+        return result;
+    }
+
+    private List<FutureEventRecord> CloneFutureEventHistoryForBackup() =>
+        GetFutureEventHistory().Select(HistoryArchiveStore.CloneFutureEvent).ToList();
 
     private Dictionary<string, DayReview> CloneReviewsForBackup()
     {
